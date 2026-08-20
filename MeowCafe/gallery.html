@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>喵の绘卷 · Meow Cafe</title>
+<script src="config.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Noto Serif SC", "STSong", "Songti SC", "SimSun", "PingFang SC", serif;
+    background: linear-gradient(180deg, #fdf6f0 0%, #fdf0f5 40%, #fef5f0 100%);
+    min-height: 100vh; overflow-x: auto; overflow-y: hidden;
+    color: #5a3e3a;
+    cursor: grab;
+  }
+  body:active { cursor: grabbing; }
+  body::-webkit-scrollbar { height: 6px; }
+  body::-webkit-scrollbar-thumb { background: #d4b8b0; border-radius: 3px; }
+
+  .back-link {
+    position: fixed; top: 16px; left: 20px; z-index: 20;
+    color: #b89080; text-decoration: none; font-size: 14px;
+    padding: 6px 14px; border: 1px solid #d4c0b8; border-radius: 20px;
+    background: rgba(255,255,255,0.7); transition: all 0.3s;
+  }
+  .back-link:hover { color: #8b5e5e; border-color: #c09890; background: rgba(255,255,255,0.95); }
+
+  .scroll-container {
+    display: flex; height: 100vh; padding: 40px 60px 40px 100px;
+    gap: 0; align-items: center; width: max-content;
+    scroll-behavior: smooth;
+  }
+
+  /* 标题区 */
+  .title-block {
+    flex-shrink: 0; width: 260px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 18px;
+    margin-right: 40px;
+  }
+  .title-block .seal {
+    width: 70px; height: 70px; border: 2px solid #c87060; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #c87060; font-size: 20px; font-weight: 700;
+    transform: rotate(-8deg);
+  }
+  .title-block h1 {
+    font-size: 32px; font-weight: 400; letter-spacing: 6px;
+    color: #5a3e3a; writing-mode: vertical-rl;
+  }
+  .title-block .sub {
+    font-size: 13px; color: #b89890; letter-spacing: 3px;
+    writing-mode: vertical-rl;
+  }
+  .title-block .brush {
+    width: 3px; height: 80px; background: linear-gradient(180deg, transparent, #d4b8b0, transparent);
+  }
+
+  /* ═══ 水墨卷轴弹窗 ═══ */
+  .modal-overlay {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(60,40,30,0.45); z-index: 100;
+    justify-content: center; align-items: center;
+    backdrop-filter: blur(3px);
+  }
+  .modal-overlay.show { display: flex; }
+  /* 🌐 重型背景：iframe 嵌入主页（明信片弹窗专用） */
+  .modal-overlay.embed-home { background: rgba(255,250,240,0.10); backdrop-filter: none; }
+  .embed-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: none; pointer-events: none; z-index: 0; }
+  .embed-shade { position: absolute; inset: 0; background: rgba(120,90,70,0.28); z-index: 1; }
+  .modal-overlay.embed-home .scroll-paper { z-index: 2; box-shadow: 0 12px 44px rgba(60,40,30,0.35); }
+  .scroll-paper {
+    position: relative; background: #fdf9f2;
+    border-radius: 4px; padding: 30px 34px;
+    max-width: 92vw; max-height: 88vh; overflow-y: auto;
+    box-shadow: 0 12px 48px rgba(60,40,30,0.35);
+    border: 1px solid #e0d0c4;
+  }
+  /* 卷轴轴杆 */
+  .scroll-paper::before, .scroll-paper::after {
+    content: ''; position: absolute; top: 0; bottom: 0; width: 12px;
+    background: linear-gradient(90deg, #b08a70, #d4b090, #a07860);
+    border-radius: 4px;
+  }
+  .scroll-paper::before { left: -6px; }
+  .scroll-paper::after { right: -6px; }
+  /* 印章角标 */
+  .scroll-paper .paper-seal {
+    position: absolute; top: 14px; right: 20px;
+    width: 40px; height: 40px; border: 2px solid #c87060; border-radius: 6px;
+    color: #c87060; font-size: 16px; display: flex; align-items: center; justify-content: center;
+    transform: rotate(8deg); opacity: 0.8; background: rgba(255,255,255,0.3);
+  }
+  .scroll-paper .paper-close {
+    position: absolute; top: 10px; left: 14px; z-index: 5;
+    background: #f0e4dc; border: 1px solid #d4c0b8; border-radius: 50%;
+    width: 28px; height: 28px; cursor: pointer; color: #8b5e5e;
+    font-size: 14px; line-height: 26px; text-align: center;
+    transition: all 0.2s;
+  }
+  .scroll-paper .paper-close:hover { background: #c87060; color: #fff; }
+  .scroll-paper .paper-title {
+    font-size: 22px; color: #8b5e5e; letter-spacing: 3px;
+    text-align: center; margin-bottom: 4px;
+  }
+  .scroll-paper .paper-sub {
+    font-size: 12px; color: #b89890; letter-spacing: 2px;
+    text-align: center; margin-bottom: 18px;
+  }
+
+  /* 画卷分隔 */
+  .divider {
+    flex-shrink: 0; width: 40px; display: flex;
+    align-items: center; justify-content: center;
+  }
+  .divider .line {
+    width: 2px; height: 60%; background: linear-gradient(180deg, transparent, #e0ccc4, transparent);
+  }
+
+  /* 插画卡片 */
+  .art-card {
+    flex-shrink: 0; display: flex; flex-direction: column;
+    align-items: center; gap: 14px;
+    background: #fffefb; border: 1px solid #e8ddd6;
+    padding: 20px 20px 24px; border-radius: 4px;
+    box-shadow: 2px 3px 12px rgba(120,80,60,0.06);
+    transition: transform 0.4s, box-shadow 0.4s;
+    margin: 0 30px;
+  }
+  .art-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 4px 8px 24px rgba(120,80,60,0.12);
+  }
+  .art-card .frame {
+    width: 280px; height: 280px; border-radius: 2px;
+    overflow: hidden; position: relative;
+    background: #faf7f3;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid #e8ddd6;
+  }
+  .art-card .frame img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .art-card .frame .placeholder {
+    font-size: 80px; opacity: 0.5;
+  }
+  .art-card .frame .watermark {
+    position: absolute; bottom: 8px; right: 12px;
+    font-size: 11px; color: rgba(180,140,120,0.5);
+    letter-spacing: 2px;
+  }
+  .art-card .info {
+    text-align: center; display: flex; flex-direction: column; gap: 8px;
+  }
+  .art-card .info .cat-name {
+    font-size: 16px; color: #8b5e5e; letter-spacing: 2px;
+  }
+  .art-card .info .haiku {
+    font-size: 13px; color: #b09088; line-height: 1.8;
+    letter-spacing: 1px; max-width: 240px;
+  }
+  .art-card .info .jp {
+    font-size: 11px; color: #c8b0a8; letter-spacing: 1px;
+  }
+
+  /* 水墨笔触装饰 */
+  .ink-splash {
+    position: fixed; pointer-events: none; z-index: 0;
+    opacity: 0.04; font-size: 200px;
+  }
+
+  @media (max-width: 768px) {
+    .scroll-container { padding: 20px 30px 20px 50px; }
+    .art-card .frame { width: 200px; height: 200px; }
+    .title-block { width: 160px; margin-right: 20px; }
+    .title-block h1 { font-size: 24px; }
+  }
+
+  /* ═══ 明信片工坊 ═══ */
+  .craft-block {
+    flex-shrink: 0; width: 460px; margin: 0 30px;
+    background: #fffefb; border: 1px solid #e8ddd6; border-radius: 6px;
+    padding: 24px; box-shadow: 2px 3px 12px rgba(120,80,60,0.06);
+  }
+  .craft-block h2 { font-size: 20px; color: #8b5e5e; letter-spacing: 2px; margin-bottom: 6px; }
+  .craft-block .sub { font-size: 12px; color: #c0a8a0; margin-bottom: 16px; }
+  .craft-steps { display: flex; gap: 8px; font-size: 12px; color: #b89890; margin-bottom: 16px; flex-wrap: wrap; }
+  .craft-steps span { background: #faf5f1; border: 1px solid #eee0d8; padding: 3px 10px; border-radius: 12px; }
+  .craft-row { margin-bottom: 12px; }
+  .craft-row label { display: block; font-size: 12px; color: #8b6f5e; margin-bottom: 5px; }
+  .cat-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cat-picker button {
+    border: 2px solid #e8ddd6; background: #fff; border-radius: 50%;
+    width: 56px; height: 56px; cursor: pointer; overflow: hidden;
+    padding: 0; transition: all 0.2s; display: flex; align-items: center; justify-content: center;
+  }
+  .cat-picker button img { width: 52px; height: 52px; object-fit: cover; border-radius: 50%; }
+  .cat-picker button.active { border-color: #d4687c; box-shadow: 0 0 0 3px rgba(212,104,124,0.2); transform: scale(1.05); }
+  .deco-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .deco-btn {
+    border: 1px solid #e8ddd6; background: #fff; border-radius: 10px;
+    padding: 5px 10px; font-size: 14px; cursor: pointer; transition: all 0.15s;
+  }
+  .deco-btn.active { border-color: #d4687c; background: #fdf0f3; }
+  .color-swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #e8ddd6; cursor: pointer; }
+  .color-swatch.active { border-color: #d4687c; box-shadow: 0 0 0 2px rgba(212,104,124,0.25); }
+  .craft-msg { width: 100%; border: 1px solid #e8ddd6; border-radius: 8px; padding: 8px 12px; font-size: 13px; resize: none; font-family: inherit; color: #5a3e3a; }
+  .craft-preview { text-align: center; margin: 16px 0; }
+  #postcard-canvas { width: 100%; max-width: 360px; border-radius: 8px; border: 1px solid #e8ddd6; box-shadow: 0 4px 16px rgba(120,80,60,0.12); }
+  .craft-actions { display: flex; gap: 10px; }
+  .craft-btn {
+    flex: 1; padding: 10px; border: none; border-radius: 10px;
+    background: #d4687c; color: #fff; font-size: 14px; cursor: pointer; transition: all 0.2s;
+  }
+  .craft-btn:hover { background: #c0586c; transform: translateY(-1px); }
+  .craft-btn.ghost { background: #f0e8e4; color: #8b6f5e; }
+  .craft-btn.ghost:hover { background: #e6dcd6; }
+
+  /* ═══ 每日运势签 ═══ */
+  .fortune-block {
+    flex-shrink: 0; width: 380px; margin: 0 30px;
+    background: linear-gradient(170deg, #fffefb, #fdf6f0);
+    border: 1px solid #e8ddd6; border-radius: 6px;
+    padding: 24px; box-shadow: 2px 3px 12px rgba(120,80,60,0.06);
+    text-align: center;
+  }
+  .fortune-block h2 { font-size: 20px; color: #8b5e5e; letter-spacing: 2px; margin-bottom: 6px; }
+  .fortune-block .sub { font-size: 12px; color: #c0a8a0; margin-bottom: 14px; }
+  .fortune-slip {
+    background: #fffdf8; border: 1px solid #eee0d8; border-radius: 6px;
+    padding: 18px; min-height: 220px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px;
+    position: relative; overflow: hidden;
+  }
+  .fortune-slip::before {
+    content: ''; position: absolute; top: -30px; right: -30px;
+    width: 90px; height: 90px; border: 2px solid #f0d8d0; border-radius: 50%;
+  }
+  .fortune-slip::after {
+    content: ''; position: absolute; bottom: -40px; left: -20px;
+    width: 110px; height: 110px; border: 2px solid #f0e0d8; border-radius: 50%;
+  }
+  .fortune-cat { font-size: 48px; }
+  .fortune-grade { font-size: 34px; font-weight: 700; letter-spacing: 6px; color: #d4687c; }
+  .fortune-keyword { font-size: 14px; color: #8b6f5e; letter-spacing: 1px; }
+  .fortune-text { font-size: 12px; color: #b09088; line-height: 1.7; max-width: 260px; }
+  .fortune-health { font-size: 12px; color: #7a9a7a; background: #f2f8f2; border: 1px solid #d8e8d8; padding: 6px 12px; border-radius: 16px; }
+  .fortune-btn {
+    margin-top: 14px; padding: 10px 30px; border: none; border-radius: 20px;
+    background: linear-gradient(135deg, #d4687c, #e88060); color: #fff;
+    font-size: 14px; cursor: pointer; transition: all 0.2s; letter-spacing: 2px;
+  }
+  .fortune-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(212,104,124,0.3); }
+  .fortune-today { font-size: 11px; color: #c0a8a0; margin-top: 10px; }
+  .fortune-links { margin-top: 10px; font-size: 12px; }
+  .fortune-links a { color: #d4687c; text-decoration: none; border-bottom: 1px dashed #d4687c; }
+  .fortune-links a:hover { color: #c0586c; }
+  /* ═══ 我的绘卷 ═══ */
+  .mine-btn {
+    margin-top: 6px; padding: 10px 24px;
+    background: linear-gradient(135deg, #d4687c, #e88060);
+    color: #fff; border: none; border-radius: 22px;
+    font-size: 14px; letter-spacing: 2px; cursor: pointer;
+    font-family: 'KaiTi','STKaiti','楷体',serif;
+    transition: all 0.2s; box-shadow: 0 3px 10px rgba(212,104,124,0.3);
+    writing-mode: horizontal-tb;
+  }
+  .mine-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 16px rgba(212,104,124,0.4); }
+  .mine-preview {
+    text-align: center; margin-bottom: 14px;
+    background: #fffefb; border: 1px solid #e8ddd6; border-radius: 6px;
+    padding: 10px;
+  }
+  .mine-preview img {
+    max-width: 100%; max-height: 300px; border-radius: 4px;
+    object-fit: contain; display: block; margin: 0 auto;
+  }
+  .mine-actions { display: flex; gap: 10px; margin-bottom: 14px; }
+  .mine-actions .craft-btn { flex: 1; }
+  .mine-haiku {
+    background: #fffdf8; border: 1px solid #eee0d8; border-radius: 6px;
+    padding: 16px; text-align: center; min-height: 130px;
+  }
+  .mine-haiku .mine-cn {
+    font-family: 'KaiTi','STKaiti','楷体',serif;
+    font-size: 22px; color: #5a4632; line-height: 1.9; letter-spacing: 2px;
+  }
+  .mine-haiku .mine-jp {
+    font-family: 'KaiTi','STKaiti','楷体',serif;
+    font-size: 13px; color: #b89890; margin-top: 10px; line-height: 1.8;
+  }
+  .mine-haiku .mine-tip { color: #c0a8a0; font-size: 13px; line-height: 2; }
+  .mine-line { outline: none; border-radius: 4px; transition: background 0.2s; cursor: text; }
+  .mine-line:hover { background: rgba(212,104,124,0.06); }
+  .mine-line:focus { background: rgba(212,104,124,0.10); box-shadow: 0 0 0 2px rgba(212,104,124,0.15); }
+  #mine-title { outline: none; border-radius: 4px; cursor: text; transition: background 0.2s; }
+  #mine-title:hover { background: rgba(212,104,124,0.06); }
+  #mine-title:focus { background: rgba(212,104,124,0.10); box-shadow: 0 0 0 2px rgba(212,104,124,0.15); }
+  .mine-edit-tip { font-size: 11px; color: #c8b0a8; margin-top: 8px; letter-spacing: 1px; }
+  .mine-add-btn { background: linear-gradient(135deg, #5a8a6a, #7aa880); }
+  .mine-add-btn:hover { background: linear-gradient(135deg, #4a7a5a, #6a9870); }
+  .mine-card { position: relative; }
+  .mine-card .mine-del {
+    position: absolute; top: 8px; right: 8px; z-index: 3;
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 1px solid #d4c0b8; background: rgba(255,255,255,0.92);
+    color: #8b5e5e; font-size: 13px; cursor: pointer; line-height: 24px;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .mine-card:hover .mine-del { opacity: 1; }
+  .mine-card .mine-del:hover { background: #c87060; color: #fff; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<a class="back-link" href="index.html">← 回咖啡馆</a>
+
+<div class="scroll-container">
+
+  <!-- 标题 -->
+  <div class="title-block">
+    <div class="seal">絵</div>
+    <h1>喵の绘卷</h1>
+    <div class="brush"></div>
+    <div class="sub">猫猫と喫茶</div>
+    <div class="sub">の物語</div>
+    <button class="mine-btn" onclick="openMine()">🎨 我的绘卷</button>
+  </div>
+  <div class="divider"><div class="line"></div></div>
+
+  <!-- 奶油 -->
+  <div class="art-card">
+    <div class="frame">
+      <img src="奶油.png" alt="奶油" onerror="this.style.display='none';this.nextElementSibling.style.display=''">
+      <span class="placeholder" style="display:none">🐱</span>
+      <span class="watermark">Meow Cafe</span>
+    </div>
+    <div class="info">
+      <div class="cat-name">— 奶 油 —</div>
+      <div class="haiku">轻抚即化<br>一团温柔<br>卧于午后窗台</div>
+      <div class="jp">ふわりとけ<br>やさしさひとつ<br>まどべの猫</div>
+    </div>
+  </div>
+
+  <!-- 橘橘 -->
+  <div class="art-card">
+    <div class="frame">
+      <img src="橘橘.png" alt="橘橘" onerror="this.style.display='none';this.nextElementSibling.style.display=''">
+      <span class="placeholder" style="display:none">🐈</span>
+      <span class="watermark">Meow Cafe</span>
+    </div>
+    <div class="info">
+      <div class="cat-name">— 橘 橘 —</div>
+      <div class="haiku">第几罐了<br>橘色毛团<br>与落日比赛谁圆</div>
+      <div class="jp">いくつめか<br>だいだいいろの<br>ゆうひかな</div>
+    </div>
+  </div>
+
+  <!-- 黑黑 -->
+  <div class="art-card">
+    <div class="frame">
+      <img src="黑黑.png" alt="黑黑" onerror="this.style.display='none';this.nextElementSibling.style.display=''">
+      <span class="placeholder" style="display:none">🐈‍⬛</span>
+      <span class="watermark">Meow Cafe</span>
+    </div>
+    <div class="info">
+      <div class="cat-name">— 黑 黑 —</div>
+      <div class="haiku">梦游深处<br>黑色影子<br>踏着星光独行</div>
+      <div class="jp">ゆめのそこ<br>くろきかげあり<br>ほしをふむ</div>
+    </div>
+  </div>
+
+  <div class="divider"><div class="line"></div></div>
+
+  <!-- 咖啡馆场景 -->
+  <div class="art-card">
+    <div class="frame">
+      <img src="" alt="咖啡馆" onerror="this.style.display='none';this.nextElementSibling.style.display=''">
+      <span class="placeholder" style="display:block">☕</span>
+      <span class="watermark">Meow Cafe</span>
+    </div>
+    <div class="info">
+      <div class="cat-name">— Meow Cafe —</div>
+      <div class="haiku">猫猫四只<br>咖啡一杯<br>治愈所有疲惫</div>
+      <div class="jp">ねこよんびき<br>コーヒーいっぱい<br>いやしのじかん</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 📮 明信片工坊 · 卷轴弹窗 -->
+<div class="modal-overlay" id="paper-craft">
+  <div class="scroll-paper">
+    <span class="paper-seal">📮</span>
+    <button class="paper-close" onclick="closePaper('craft')">✕</button>
+    <div class="paper-title">明信片工坊</div>
+    <div class="paper-sub">选一只猫猫，装饰你的专属明信片</div>
+    <div class="craft-steps">
+      <span>1️⃣ 选猫猫</span><span>2️⃣ 装饰</span><span>3️⃣ 寄语</span><span>4️⃣ 生成分享</span>
+    </div>
+
+    <div class="craft-row">
+      <label>选择猫猫 / 自定义图片</label>
+      <div class="cat-picker" id="postcard-cats">
+        <button data-cat="cream" class="active" title="奶油"><img src="images/cream.png" alt="奶油"></button>
+        <button data-cat="orange" title="橘橘"><img src="images/orange.png" alt="橘橘"></button>
+        <button data-cat="black" title="黑黑"><img src="images/black.png" alt="黑黑"></button>
+        <button data-cat="xiaobai" title="小白"><img src="images/xiaobai.png" alt="小白"></button>
+        <button data-cat="upload" title="上传自定义图片" style="border:2px dashed #c87060;background:#fdf6f0;font-size:22px;color:#c87060;" onclick="document.getElementById('postcard-upload').click()">📤</button>
+      </div>
+      <input type="file" id="postcard-upload" accept="image/*" style="display:none;" onchange="handlePostcardUpload(this.files[0])">
+    </div>
+
+    <div class="craft-row">
+      <label>背景风格</label>
+      <div class="deco-row" id="postcard-bg">
+        <button class="deco-btn active" data-bg="0">🌸 樱花</button>
+        <button class="deco-btn" data-bg="1">🌙 月夜</button>
+        <button class="deco-btn" data-bg="2">🍊 暖阳</button>
+        <button class="deco-btn" data-bg="3">⭐ 星空</button>
+      </div>
+    </div>
+
+    <div class="craft-row">
+      <label>贴纸装饰</label>
+      <div class="deco-row" id="postcard-stickers">
+        <button class="deco-btn active" data-sticker="🐾">🐾 爪印</button>
+        <button class="deco-btn" data-sticker="❤️">❤️ 爱心</button>
+        <button class="deco-btn" data-sticker="⭐">⭐ 星星</button>
+        <button class="deco-btn" data-sticker="☕">☕ 咖啡</button>
+        <button class="deco-btn" data-sticker="🎀">🎀 蝴蝶结</button>
+        <button class="deco-btn" data-sticker="✨">✨ 闪光</button>
+      </div>
+    </div>
+
+    <div class="craft-row">
+      <label>字体 & 颜色</label>
+      <div class="deco-row" id="postcard-fonts" style="margin-bottom:6px;">
+        <button class="deco-btn active" data-font="serif">宋体</button>
+        <button class="deco-btn" data-font="'KaiTi','STKaiti',serif">楷体</button>
+        <button class="deco-btn" data-font="'YouYuan',sans-serif">圆体</button>
+        <button class="deco-btn" data-font="'Comic Sans MS',cursive">手写</button>
+      </div>
+      <div class="deco-row" id="postcard-colors">
+        <button class="deco-btn active" data-color="#5a3e3a" style="color:#5a3e3a;">🟤 深棕</button>
+        <button class="deco-btn" data-color="#c87060" style="color:#c87060;">🔴 朱砂</button>
+        <button class="deco-btn" data-color="#4a6a7a" style="color:#4a6a7a;">🔵 墨蓝</button>
+        <button class="deco-btn" data-color="#7a9a7a" style="color:#7a9a7a;">🟢 竹青</button>
+        <button class="deco-btn" data-color="#b05a8a" style="color:#b05a8a;">🟣 梅紫</button>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#8b6f5e;cursor:pointer;">
+          自定义 <input type="color" id="postcard-color-custom" value="#5a3e3a" style="width:28px;height:26px;border:none;background:none;cursor:pointer;" onchange="setPostcardColor(this.value)">
+        </label>
+      </div>
+    </div>
+
+    <div class="craft-row">
+      <label>寄语（最多 30 字）</label>
+      <textarea class="craft-msg" id="postcard-msg" maxlength="30" placeholder="给主人的话……喵~">愿你今天也被猫猫治愈</textarea>
+    </div>
+
+    <div class="craft-preview">
+      <canvas id="postcard-canvas" width="720" height="480"></canvas>
+    </div>
+
+    <div class="craft-actions">
+      <button class="craft-btn" onclick="downloadPostcard()">📥 下载明信片</button>
+      <button class="craft-btn ghost" onclick="copyPostcard()">📋 复制分享语</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🎐 每日猫猫运势 · 卷轴弹窗 -->
+<div class="modal-overlay" id="paper-fortune">
+  <div class="scroll-paper">
+    <span class="paper-seal">🎐</span>
+    <button class="paper-close" onclick="closePaper('fortune')">✕</button>
+    <div class="paper-title">每日猫猫运势</div>
+    <div class="paper-sub">抽一支今日猫猫签，看看今天的好运</div>
+    <div class="fortune-slip" id="fortune-slip">
+      <div class="fortune-cat" id="f-cat">🐱</div>
+      <div class="fortune-grade" id="f-grade">大吉</div>
+      <div class="fortune-keyword" id="f-keyword">今日关键词：猫猫环绕</div>
+      <div class="fortune-text" id="f-text">今天适合和猫猫一起晒太阳，好运会在午后悄悄降临~</div>
+      <div class="fortune-health" id="f-health">🍃 健康贴士：多喝水，保持好心情</div>
+    </div>
+    <button class="fortune-btn" onclick="drawFortune()">🎋 抽一签</button>
+    <div class="fortune-today" id="f-today"></div>
+    <div class="fortune-links" id="f-links" style="display:none;">
+      <a href="cream.html">问奶油详情 →</a>
+    </div>
+  </div>
+</div>
+
+<!-- 🎨 我的绘卷 · 卷轴弹窗 -->
+<div class="modal-overlay" id="paper-mine">
+  <div class="scroll-paper">
+    <span class="paper-seal">🎨</span>
+    <button class="paper-close" onclick="closeMine()">✕</button>
+    <div class="paper-title" id="mine-title" contenteditable="true" title="点击可修改标题">我的绘卷</div>
+    <div class="paper-sub">图库随机猫猫 + AI 俳句，做一张属于你的绘卷</div>
+    <div class="mine-preview">
+      <img id="mine-img" src="" alt="绘卷图">
+    </div>
+    <div class="mine-actions">
+      <button class="craft-btn ghost" onclick="nextMineImage()">🎲 换一张图</button>
+      <button class="craft-btn" id="mine-haiku-btn" onclick="genMineHaiku()">✨ AI 写俳句</button>
+      <button class="craft-btn ghost" onclick="downloadMine()">💾 下载绘卷</button>
+    </div>
+    <div class="mine-actions">
+      <button class="craft-btn mine-add-btn" onclick="addMineToGallery()">📥 添加到绘卷</button>
+    </div>
+    <div class="mine-haiku" id="mine-haiku">
+      <div class="mine-tip">点「✨ AI 写俳句」<br>让猫猫为你写一首专属俳句</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 平滑横滑 + 拖拽
+const container = document.querySelector('.scroll-container');
+let isDown = false, startX, scrollLeft;
+
+container.addEventListener('mousedown', e => {
+  isDown = true; container.style.cursor = 'grabbing';
+  startX = e.pageX - container.offsetLeft;
+  scrollLeft = window.scrollX || document.documentElement.scrollLeft;
+});
+
+container.addEventListener('mouseleave', () => { isDown = false; container.style.cursor = 'grab'; });
+container.addEventListener('mouseup', () => { isDown = false; container.style.cursor = 'grab'; });
+
+container.addEventListener('mousemove', e => {
+  if (!isDown) return;
+  e.preventDefault();
+  const x = e.pageX - container.offsetLeft;
+  const walk = (x - startX) * 1.2;
+  window.scrollTo(scrollLeft - walk, 0);
+});
+
+// 滚轮横滑（明信片弹窗打开时锁定，背景不滚）
+window.addEventListener('wheel', e => {
+  if (window._galleryWheelLocked) { e.preventDefault(); return; }
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+    e.preventDefault();
+    window.scrollBy(e.deltaY, 0);
+  }
+}, { passive: false });
+
+// ═══ 🎴 卷轴弹窗开关 ═══
+let paperFromIndex = false;  // 是否从主页进入（关闭时回主页）
+let backScrollY = 0;         // 主页原滚动位置（回主页后恢复）
+
+function openPaper(which) {
+  document.getElementById('paper-' + which).classList.add('show');
+  if (which === 'craft') {
+    renderPostcard();   // 打开时刷新预览
+    embedHomeBg();      // 🌐 重型背景：iframe 嵌入主页界面
+  }
+}
+function closePaper(which) {
+  document.getElementById('paper-' + which).classList.remove('show');
+  if (which === 'craft') removeEmbedBg();   // 移除主页背景 + 解锁滚动
+  if (paperFromIndex) {
+    // 从主页进入：关闭后回主页，并恢复原滚动位置
+    location.href = 'index.html?s=' + backScrollY;
+  }
+}
+
+// 🌐 iframe 嵌入主页作为明信片背景（同源：/cafe/index.html）
+function embedHomeBg() {
+  let ov = document.getElementById('paper-craft');
+  if (!ov || ov.querySelector('.embed-frame')) return;
+  ov.classList.add('embed-home');
+  let frame = document.createElement('iframe');
+  frame.className = 'embed-frame';
+  frame.src = 'index.html';
+  frame.setAttribute('scrolling', 'no');
+  ov.insertBefore(frame, ov.firstChild);
+  let shade = document.createElement('div');
+  shade.className = 'embed-shade';
+  ov.insertBefore(shade, ov.querySelector('.scroll-paper'));
+  frame.onload = function() {
+    try {
+      // 隐藏 iframe 内主页的问卷遮罩，露出完整主页
+      let doc = frame.contentDocument || frame.contentWindow.document;
+      let q = doc.getElementById('quiz-overlay');
+      if (q) q.style.display = 'none';
+    } catch(e) {}
+  };
+  document.body.style.overflow = 'hidden';   // 锁定页面滚动
+  window._galleryWheelLocked = true;         // 锁定滚轮横滑
+}
+function removeEmbedBg() {
+  let ov = document.getElementById('paper-craft');
+  if (!ov) return;
+  ov.classList.remove('embed-home');
+  let f = ov.querySelector('.embed-frame'); if (f) f.remove();
+  let s = ov.querySelector('.embed-shade'); if (s) s.remove();
+  document.body.style.overflow = '';
+  window._galleryWheelLocked = false;
+}
+
+// ═══ 🎨 我的绘卷（图库随机图 + AI 俳句）═══
+const MINE_LIB = ['0742e76ba785cfe2044cb88d8e1dae2e.jpg', '0aea46453230fed0410a49f07259baa5.jpg', '1846dc93d952a38f5d48e14e44171ec5.jpg', '296ff34899d82f2f9fe94bcb132c04dd.jpg', '2aaae11d3633b8656e028841898313d7.jpg', '4b9dcecf4fd47c0544db4c01f6c18c85.jpg', '597530522b7ce05bfd3e6849ae53bd4b.jpg', '64e5f76ea309a7aa93b81103cae5958f.jpg', '731d10b2862ef8de948fa26da683ae36.jpg', '75f4ded2c087a28f688f0fa83f9f600f.jpg', '810afbf721f046a85308b6cc32f21b15.jpg', '8a1d6ba2ef780c3bcac799ff64fd3ef5.jpg', '8d7f805f8d07355717e999e821662b8f.jpg', '99f597be561abe5d0200f6a35059477c.jpg', '9c47a4383e231a5c5da0f263e32ad93f.jpg', 'a2df14686ca7a5847429fbd7a43ec4bc.jpg', 'baef55ab86a737fa9f6e4e6e8085b18d.jpg', 'cdee01dc4ceceb091497187c5e30f6ac.jpg', 'd32b432d14fd514e643658de13c90d97.jpg', 'd3b20e464b926e5355abbc321e78529b.jpg', 'dc2973c7f75be112c645624e60227d01.jpg', 'e4751029112a382d72fc427dafd3a898.jpg', 'f95c85806b6a565be3012cab524e90f1.jpg'];
+const AI_API = (location.protocol === 'file:') ? 'http://localhost:8000' : location.origin;
+let mineIdx = -1, mineHaiku = null;
+
+function openMine() {
+  document.getElementById('paper-mine').classList.add('show');
+  if (mineIdx < 0) nextMineImage();   // 首次打开自动随机一张
+}
+function closeMine() {
+  document.getElementById('paper-mine').classList.remove('show');
+}
+function nextMineImage() {
+  let n = MINE_LIB.length;
+  let i;
+  do { i = Math.floor(Math.random() * n); } while (i === mineIdx && n > 1);
+  mineIdx = i;
+  document.getElementById('mine-img').src = 'images/meowlib/' + MINE_LIB[i];
+}
+async function genMineHaiku() {
+  let btn = document.getElementById('mine-haiku-btn');
+  let box = document.getElementById('mine-haiku');
+  btn.disabled = true; btn.textContent = '✍️ 猫猫写俳句中…';
+  box.innerHTML = '<div class="mine-tip">喵…灵感正在酝酿</div>';
+  try {
+    let r = await fetch(AI_API + '/haiku');
+    if (!r.ok) throw new Error('http ' + r.status);
+    let d = await r.json();
+    if (!d || !d.cn || !d.cn.length) throw new Error('bad data');
+    mineHaiku = d;
+    box.innerHTML = '<div class="mine-cn">' + d.cn.map(s => '<div class="mine-line" contenteditable="true">' + s + '</div>').join('') + '</div>'
+      + '<div class="mine-jp">' + d.jp.map(s => '<div class="mine-line" contenteditable="true">' + s + '</div>').join('') + '</div>'
+      + '<div class="mine-edit-tip">✏️ 点击文字可直接修改</div>';
+    // 就地编辑 → 同步回 mineHaiku（添加卡片/下载时用最新文字）
+    box.querySelectorAll('.mine-line').forEach((el, i) => {
+      el.addEventListener('input', () => {
+        if (!mineHaiku) return;
+        if (i < 3) mineHaiku.cn[i] = el.textContent.trim();
+        else mineHaiku.jp[i - 3] = el.textContent.trim();
+      });
+    });
+  } catch (e) {
+    box.innerHTML = '<div class="mine-tip" style="color:#c87060">😿 猫猫刚才走神了<br>再点一次试试喵~</div>';
+  }
+  btn.disabled = false; btn.textContent = '✨ AI 写俳句';
+}
+function downloadMine() {
+  let img = document.getElementById('mine-img');
+  if (!img.complete || !img.naturalWidth) return;   // 图没加载好不下载
+  let cn = (mineHaiku && mineHaiku.cn && mineHaiku.cn.length) ? mineHaiku.cn : ['午后阳光', '猫咪打盹', '咖啡正香'];
+  let jp = (mineHaiku && mineHaiku.jp && mineHaiku.jp.length) ? mineHaiku.jp : ['ひざしのなか', 'ねこがうたたね', 'コーヒーのにおい'];
+  let cv = document.createElement('canvas');
+  cv.width = 480; cv.height = 640;
+  let ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fdf9f2'; ctx.fillRect(0, 0, 480, 640);
+  ctx.strokeStyle = '#e0d0c4'; ctx.lineWidth = 3; ctx.strokeRect(14, 14, 452, 612);
+  ctx.strokeStyle = '#e8ddd6'; ctx.lineWidth = 1; ctx.strokeRect(22, 22, 436, 596);
+  // 图片 cover 裁剪
+  let iw = img.naturalWidth, ih = img.naturalHeight;
+  let bw = 400, bh = 300, bx = 40, by = 46;
+  let sc = Math.max(bw / iw, bh / ih);
+  let sw = bw / sc, sh = bh / sc;
+  let sx = (iw - sw) / 2, sy = (ih - sh) / 2;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
+  ctx.drawImage(img, sx, sy, sw, sh, bx, by, bw, bh);
+  ctx.restore();
+  ctx.strokeStyle = '#e0d0c4'; ctx.strokeRect(bx, by, bw, bh);
+  // 标题 + 俳句
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#c87060';
+  ctx.font = '22px KaiTi, STKaiti, serif';
+  ctx.fillText('— ' + mineTitle + ' —', 240, 385);
+  ctx.fillStyle = '#5a4632';
+  ctx.font = '26px KaiTi, STKaiti, serif';
+  cn.forEach(function(l, i) { ctx.fillText(l, 240, 425 + i * 40); });
+  ctx.fillStyle = '#b89890';
+  ctx.font = '14px KaiTi, STKaiti, serif';
+  jp.forEach(function(l, i) { ctx.fillText(l, 240, 550 + i * 22); });
+  // 水印
+  ctx.fillStyle = 'rgba(200,150,130,0.5)';
+  ctx.font = '12px KaiTi, serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('Meow Cafe 🐾', 460, 628);
+  let a = document.createElement('a');
+  a.download = '我的绘卷-' + Date.now() + '.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+}
+
+// 📥 添加到绘卷（localStorage 持久化，支持多张 + 删除）
+const MINE_STORAGE_KEY = 'meow_mine_cards';
+let mineTitle = '我的绘卷';   // 弹窗标题（可编辑，添加/下载时用最新值）
+let mineToastTimer = null;
+(function bindMineTitle() {
+  let t = document.getElementById('mine-title');
+  if (t) t.addEventListener('input', function() {
+    mineTitle = t.textContent.trim() || '我的绘卷';
+  });
+})();
+function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function loadMineCards() {
+  try { return JSON.parse(localStorage.getItem(MINE_STORAGE_KEY)) || []; } catch (e) { return []; }
+}
+function saveMineCards(cards) { localStorage.setItem(MINE_STORAGE_KEY, JSON.stringify(cards)); }
+function toastMine(msg) {
+  let t = document.getElementById('mine-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'mine-toast';
+    t.style.cssText = 'position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:rgba(90,62,42,0.92);color:#fff;padding:10px 22px;border-radius:22px;font-size:14px;z-index:9999;transition:opacity .4s;pointer-events:none;white-space:nowrap;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(mineToastTimer);
+  mineToastTimer = setTimeout(() => { t.style.opacity = '0'; }, 1800);
+}
+function addMineToGallery() {
+  let img = document.getElementById('mine-img');
+  if (!img.complete || !img.naturalWidth) { toastMine('😿 图片还在加载，等一下下喵~'); return; }
+  let cn = (mineHaiku && mineHaiku.cn && mineHaiku.cn.length) ? mineHaiku.cn.map(s => s.trim() || '喵') : ['午后阳光', '猫咪打盹', '咖啡正香'];
+  let jp = (mineHaiku && mineHaiku.jp && mineHaiku.jp.length) ? mineHaiku.jp.map(s => s.trim() || 'みゃあ') : ['ひざしのなか', 'ねこがうたたね', 'コーヒーのにおい'];
+  let card = { id: 'mine-' + Date.now(), img: 'images/meowlib/' + MINE_LIB[mineIdx], title: mineTitle, cn: cn.slice(), jp: jp.slice() };
+  let cards = loadMineCards();
+  cards.push(card);
+  saveMineCards(cards);
+  renderMineCard(card);
+  toastMine('🐾 已加入绘卷喵~');
+}
+function renderMineCard(card) {
+  let sc = document.querySelector('.scroll-container');
+  let div = document.createElement('div');
+  div.className = 'art-card mine-card';
+  div.id = card.id;
+  div.innerHTML = '<div class="frame">'
+    + '<img src="' + card.img + '" alt="我的绘卷" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'\'">'
+    + '<span class="placeholder" style="display:none">🎨</span>'
+    + '<span class="watermark">Meow Cafe</span>'
+    + '</div>'
+    + '<div class="info">'
+    + '<div class="cat-name">— ' + escHtml(card.title || '我的绘卷') + ' —</div>'
+    + '<div class="haiku">' + card.cn.map(escHtml).join('<br>') + '</div>'
+    + '<div class="jp">' + card.jp.map(escHtml).join('<br>') + '</div>'
+    + '<button class="mine-del" onclick="delMineCard(\'' + card.id + '\')" title="删除这张绘卷">✕</button>'
+    + '</div>';
+  // 插到 Meow Cafe 绘卷前面（黑黑后面），找不到则追加末尾
+  let meow = null;
+  sc.querySelectorAll('.art-card').forEach(c => {
+    let n = c.querySelector('.cat-name');
+    if (n && n.textContent.indexOf('Meow Cafe') !== -1) meow = c;
+  });
+  if (meow) sc.insertBefore(div, meow);
+  else sc.appendChild(div);
+}
+function delMineCard(id) {
+  let cards = loadMineCards().filter(c => c.id !== id);
+  saveMineCards(cards);
+  let el = document.getElementById(id);
+  if (el) el.remove();
+  toastMine('🗑️ 已删除喵');
+}
+// 页面加载恢复已保存的绘卷
+(function restoreMineCards() {
+  let cards = loadMineCards();
+  cards.forEach(renderMineCard);
+})();
+
+// ═══ 📮 明信片工坊 ═══
+const POSTCARD_CATS = {
+  cream:   { name: '奶油',  emoji: '🐱',  img: 'images/cream.png' },
+  orange:  { name: '橘橘',  emoji: '🍊',  img: 'images/orange.png' },
+  black:   { name: '黑黑',  emoji: '🐈‍⬛', img: 'images/black.png' },
+  xiaobai: { name: '小白',  emoji: '🤍',  img: 'images/xiaobai.png' },
+};
+const POSTCARD_BGS = [
+  { name: '樱花', grad: ['#ffe4ec', '#fef0f5', '#fdf6f0'] },
+  { name: '月夜', grad: ['#1b2a4a', '#2d3f6e', '#4a5f8a'] },
+  { name: '暖阳', grad: ['#ffe8c8', '#ffd8b0', '#fff0dd'] },
+  { name: '星空', grad: ['#101b2e', '#1e3050', '#3a2f5a'] },
+];
+const POSTCARD_STICKERS = ['🐾', '❤️', '⭐', '☕', '🎀', '✨'];
+
+let pcState = { cat: 'cream', bg: 0, sticker: '🐾', msg: '愿你今天也被猫猫治愈', font: 'serif', color: '#5a3e3a', uploadImg: null };
+
+// 事件绑定
+document.querySelectorAll('#postcard-cats button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#postcard-cats button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    pcState.cat = btn.dataset.cat;
+    renderPostcard();
+  };
+});
+document.querySelectorAll('#postcard-bg button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#postcard-bg button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    pcState.bg = parseInt(btn.dataset.bg);
+    renderPostcard();
+  };
+});
+document.querySelectorAll('#postcard-stickers button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#postcard-stickers button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    pcState.sticker = btn.dataset.sticker;
+    renderPostcard();
+  };
+});
+document.querySelectorAll('#postcard-fonts button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#postcard-fonts button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    pcState.font = btn.dataset.font;
+    renderPostcard();
+  };
+});
+document.querySelectorAll('#postcard-colors .deco-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#postcard-colors .deco-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    pcState.color = btn.dataset.color;
+    renderPostcard();
+  };
+});
+function setPostcardColor(c) {
+  document.querySelectorAll('#postcard-colors .deco-btn').forEach(b => b.classList.remove('active'));
+  pcState.color = c;
+  renderPostcard();
+}
+// 自定义图片上传
+function handlePostcardUpload(file) {
+  if (!file) return;
+  let reader = new FileReader();
+  reader.onload = ev => {
+    let img = new Image();
+    img.onload = () => {
+      pcState.uploadImg = img;
+      pcState.cat = 'upload';
+      document.querySelectorAll('#postcard-cats button').forEach(b => b.classList.remove('active'));
+      renderPostcard();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+document.getElementById('postcard-msg').addEventListener('input', e => {
+  pcState.msg = e.target.value.trim() || '喵~';
+  renderPostcard();
+});
+
+// 绘制明信片
+const catImgCache = {};
+function loadCatImg(catId, cb) {
+  if (catImgCache[catId]) { cb(catImgCache[catId]); return; }
+  let img = new Image();
+  img.onload = () => { catImgCache[catId] = img; cb(img); };
+  img.src = POSTCARD_CATS[catId].img;
+}
+
+function renderPostcard() {
+  let canvas = document.getElementById('postcard-canvas');
+  let ctx = canvas.getContext('2d');
+  let W = canvas.width, H = canvas.height;
+  let cat = POSTCARD_CATS[pcState.cat];
+  let bg = POSTCARD_BGS[pcState.bg];
+
+  // 背景渐变
+  let grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, bg.grad[0]); grad.addColorStop(0.5, bg.grad[1]); grad.addColorStop(1, bg.grad[2]);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+  // 装饰圆点
+  ctx.globalAlpha = 0.15;
+  for (let i = 0; i < 24; i++) {
+    ctx.beginPath();
+    ctx.arc(Math.random() * W, Math.random() * H, 2 + Math.random() * 6, 0, Math.PI * 2);
+    ctx.fillStyle = i % 2 ? '#fff' : '#d4687c';
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // 猫猫形象（居中大图；自定义上传图优先）
+  let imgSrc = pcState.cat === 'upload' && pcState.uploadImg ? pcState.uploadImg : null;
+  if (imgSrc) {
+    drawPostcardImage(imgSrc);
+  } else {
+    loadCatImg(pcState.cat, img => drawPostcardImage(img));
+  }
+
+  function drawPostcardImage(img) {
+    let cw = 300, ch = 300;
+    let cx = W / 2 - cw / 2, cy = H / 2 - ch / 2 - 40;
+    // 圆形裁剪
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(W / 2, cy + ch / 2, 150, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(img, cx, cy, cw, ch);
+    ctx.restore();
+    // 描边圆环
+    ctx.beginPath();
+    ctx.arc(W / 2, cy + ch / 2, 152, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // 贴纸（右上角大贴纸）
+    ctx.font = '64px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.2)'; ctx.shadowBlur = 8;
+    ctx.fillText(pcState.sticker, W - 70, 70);
+    ctx.shadowBlur = 0;
+
+    // 顶部标题
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = 'bold 22px "Noto Serif SC", serif';
+    ctx.fillText('MEOW CAFE · 猫猫明信片', W / 2, 40);
+
+    // 寄语（应用字体+颜色）
+    ctx.fillStyle = pcState.color;
+    ctx.font = '26px ' + pcState.font;
+    let msg = pcState.msg.slice(0, 30);
+    // 自动换行（最多2行）
+    let lines = [];
+    let cur = '';
+    for (let ch of msg) {
+      if (ctx.measureText(cur + ch).width > 400 && cur) { lines.push(cur); cur = ch; }
+      else cur += ch;
+      if (lines.length >= 2) break;
+    }
+    if (cur) lines.push(cur);
+    lines = lines.slice(0, 2);
+    let ly = H - 120;
+    lines.forEach((ln, i) => ctx.fillText(ln, W / 2, ly + i * 34));
+
+    // 落款（应用字体+颜色）
+    ctx.fillStyle = pcState.color;
+    ctx.globalAlpha = 0.75;
+    ctx.font = '14px ' + pcState.font;
+    let today = new Date();
+    let dateStr = today.getFullYear() + '.' + String(today.getMonth() + 1).padStart(2, '0') + '.' + String(today.getDate()).padStart(2, '0');
+    ctx.fillText('— ' + POSTCARD_CATS[pcState.cat].name + ' · ' + dateStr + ' —', W / 2, H - 40);
+    ctx.globalAlpha = 1;
+
+    // 底部水印
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('Made with 🐱 Meow Cafe', W / 2, H - 18);
+  }
+}
+
+function downloadPostcard() {
+  let canvas = document.getElementById('postcard-canvas');
+  // 等图片加载完成再导出
+  setTimeout(() => {
+    let a = document.createElement('a');
+    a.download = 'meow-postcard-' + Date.now() + '.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  }, 300);
+}
+
+function copyPostcard() {
+  let cat = POSTCARD_CATS[pcState.cat];
+  let bg = POSTCARD_BGS[pcState.bg];
+  let text = '🐱 我收到一张来自' + cat.name + '的明信片！\n' +
+             '🌸 背景：' + bg.name + ' ｜ 贴纸：' + pcState.sticker + '\n' +
+             '💌 ' + pcState.msg + '\n' +
+             '📮 来自 Meow Cafe 猫猫咖啡馆';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => alert('📋 分享语已复制！'));
+  } else {
+    let ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    alert('📋 分享语已复制！');
+  }
+}
+
+// ═══ 🎐 每日猫猫运势签 ═══
+const FORTUNES = [
+  { grade: '大吉',   emoji: '🐱',  keyword: '猫猫环绕',     text: '今天猫猫们格外亲近你，好运正在路上，适合主动出击！', health: '多喝温水，嗓子会很舒服' },
+  { grade: '中吉',   emoji: '🍊',  keyword: '食欲旺盛',     text: '今天的你像橘橘一样元气满满，吃顿好的犒劳自己吧！', health: '注意别吃太撑，七分饱最好' },
+  { grade: '小吉',   emoji: '🐈‍⬛', keyword: '静心专注',     text: '像黑黑一样安静一会儿，专注做事会有意外收获~', health: '久坐记得起身伸个懒腰' },
+  { grade: '末吉',   emoji: '🤍',  keyword: '慢慢来',       text: '今天适合放慢节奏，像小白一样悠闲散步，转机在傍晚！', health: '早点休息，别熬夜哦' },
+  { grade: '吉',     emoji: '☕',  keyword: '咖啡时光',     text: '来一杯猫爪拿铁吧，灵感会在香气中悄悄到来~', health: '咖啡适量，午后别喝太多' },
+  { grade: '小凶',   emoji: '🌧️', keyword: '雨过天晴',     text: '今天可能有点小波折，但猫猫们会陪着你，撑过去就晴了！', health: '心情不好时深呼吸三次' },
+];
+
+function drawFortune() {
+  // 每天最多抽一次（localStorage 记录）
+  let today = new Date().toDateString();
+  let rec = JSON.parse(localStorage.getItem('meow_fortune') || '{}');
+  if (rec.date === today) {
+    showFortuneToast('🎋 今天已经抽过签啦！明天再来喵~');
+    return;
+  }
+  let f = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
+  rec = { date: today, grade: f.grade, emoji: f.emoji, keyword: f.keyword };
+  localStorage.setItem('meow_fortune', JSON.stringify(rec));
+
+  document.getElementById('f-cat').textContent = f.emoji;
+  document.getElementById('f-grade').textContent = f.grade;
+  document.getElementById('f-keyword').textContent = '今日关键词：' + f.keyword;
+  document.getElementById('f-text').textContent = f.text;
+  document.getElementById('f-health').textContent = '🍃 健康贴士：' + f.health;
+  document.getElementById('f-today').textContent = '今日已抽签，明天再来喵~';
+  document.getElementById('f-links').style.display = 'block';
+  // 抽签动画
+  let slip = document.getElementById('fortune-slip');
+  slip.style.animation = 'none'; slip.offsetHeight;
+  slip.style.animation = 'fadeIn 0.6s ease';
+}
+
+// 非阻塞提示（替代 alert）
+function showFortuneToast(msg) {
+  let t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;top:30px;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(90,62,58,0.92);color:#fff;padding:10px 22px;border-radius:20px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,0.2);animation:fadeIn 0.3s ease;';
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.4s'; setTimeout(() => t.remove(), 400); }, 1800);
+}
+
+// 加载今天的运势（如果已抽过）
+(function() {
+  let rec = JSON.parse(localStorage.getItem('meow_fortune') || '{}');
+  if (rec.date === new Date().toDateString() && rec.grade) {
+    document.getElementById('f-cat').textContent = rec.emoji || '🐱';
+    document.getElementById('f-grade').textContent = rec.grade;
+    document.getElementById('f-keyword').textContent = '今日关键词：' + (rec.keyword || '猫猫环绕');
+    document.getElementById('f-text').textContent = '今天的运势签已经抽过啦，明天再来喵~';
+    document.getElementById('f-today').textContent = '今日已抽签，明天再来喵~';
+    document.getElementById('f-links').style.display = 'block';
+  }
+})();
+
+// 初始绘制明信片
+renderPostcard();
+
+// 从 URL 参数自动打开对应弹窗（主页入口跳转用，放最后确保变量已就绪）
+(function() {
+  let params = new URLSearchParams(location.search);
+  let p = params.get('paper');
+  if (p === 'craft' || p === 'fortune') {
+    paperFromIndex = params.get('from') === 'index';
+    backScrollY = parseInt(params.get('s') || '0', 10) || 0;
+    openPaper(p);
+  }
+})();
+</script>
+
+</body>
+</html>

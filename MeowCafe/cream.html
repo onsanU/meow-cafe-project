@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐱 奶油摸摸页 · Meow Cafe</title>
+<script src="config.js"></script>
+<script src="stats.js"></script>
+<script src="sound.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(180deg, #fff5f2 0%, #ffe8e8 50%, #ffd8dc 100%);
+    overflow: hidden;
+    height: 100vh;
+    cursor: pointer;
+    user-select: none;
+  }
+  #back {
+    position: fixed; top: 20px; left: 20px; z-index: 20;
+    background: rgba(255,255,255,0.85); color: #d4687c;
+    border: 2px solid #f4a460; border-radius: 25px;
+    padding: 8px 20px; font-size: 15px; cursor: pointer;
+    text-decoration: none; font-weight: 600;
+    transition: background 0.2s, transform 0.2s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  #back:hover { background: #f4a460; color: #fff; transform: scale(1.05); }
+  #info {
+    position: fixed; top: 50%; right: 30px; z-index: 20;
+    transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 10px;
+    pointer-events: none;
+  }
+  #info .stat {
+    background: rgba(255,255,255,0.8); border-radius: 15px;
+    padding: 10px 16px; font-size: 14px; color: #8b6f5e;
+    text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    transition: transform 0.3s;
+  }
+  #counter {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    z-index: 20; pointer-events: none;
+    font-size: 16px; color: #c4947a; opacity: 0.8;
+  }
+  /* ── 专注聊天布局 ── */
+  body {
+    background: linear-gradient(160deg, #fff5f2 0%, #ffe8e8 50%, #ffd8dc 100%);
+    min-height: 100vh;
+  }
+  /* ── 奶油聊天窗（专注聊天：放大居中偏右）── */
+  #chat-panel {
+    position: fixed; top: 50%; right: 40px; transform: translateY(-50%);
+    z-index: 999;
+    width: 400px; max-height: 78vh;
+    background: rgba(255,255,255,0.94);
+    border-radius: 20px; box-shadow: 0 8px 40px rgba(180,100,120,0.18);
+    display: flex; flex-direction: column; overflow: hidden;
+    backdrop-filter: blur(12px); border: 1px solid #f0d8dc;
+  }
+  #chat-header {
+    background: linear-gradient(135deg, #F5D5E0, #E5B5C5);
+    padding: 14px 18px; font-size: 15px; font-weight: 600;
+    color: #5a3e3a; display: flex; align-items: center; gap: 8px;
+  }
+  #note-btn {
+    background: none; border: none; font-size: 17px; cursor: pointer;
+    margin-left: auto; padding: 2px 4px; border-radius: 8px; transition: transform 0.2s;
+  }
+  #note-btn:hover { transform: scale(1.2); }
+  /* 📓 健康小本本面板 */
+  #note-panel {
+    position: fixed; top: 50%; right: 40px; transform: translateY(-50%);
+    width: 280px; max-height: 62vh; z-index: 1000;
+    background: rgba(255,252,248,0.97); border-radius: 16px;
+    box-shadow: 0 10px 36px rgba(120,80,60,0.28);
+    padding: 16px; overflow-y: auto; border: 2px solid #f0d8dc;
+  }
+  #note-panel.hidden { display: none; }
+  .note-head {
+    font-size: 16px; font-weight: 700; color: #d4687c; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'YouYuan','幼圆','KaiTi','楷体',sans-serif;
+  }
+  #note-close { cursor: pointer; color: #c0a8a0; font-size: 14px; }
+  .note-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 10px; background: #fff; border-radius: 10px;
+    margin-bottom: 8px; border: 1px solid #f3e8e2;
+  }
+  .note-item .nt-name { font-weight: 600; color: #8b5e5e; font-size: 14px; }
+  .note-item .nt-meta { font-size: 11px; color: #b8a090; }
+  #note-empty { color: #b8a090; font-size: 13px; text-align: center; padding: 22px 0; line-height: 1.8; }
+  #note-clear {
+    width: 100%; margin-top: 10px; padding: 8px;
+    background: #fdf0f5; color: #c87060; border: 1px solid #f0d8dc;
+    border-radius: 10px; cursor: pointer; font-size: 13px;
+  }
+  /* 🎉 摸摸里程碑彩蛋：爱心雨 */
+  .heart-rain {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 9999; overflow: hidden;
+  }
+  .heart-rain span {
+    position: absolute; top: -12vh;
+    animation: heartFall linear forwards;
+  }
+  @keyframes heartFall {
+    from { transform: translateY(-10vh) scale(var(--s, 1)) rotate(0deg); opacity: 1; }
+    to   { transform: translateY(115vh) scale(var(--s, 1)) rotate(30deg); opacity: 0.55; }
+  }
+  #chat-msgs {
+    flex: 1; overflow-y: auto; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 8px;
+    max-height: 46vh; min-height: 180px;
+  }
+  #chat-msgs::-webkit-scrollbar { width: 4px; }
+  #chat-msgs::-webkit-scrollbar-thumb { background: #e8d5d0; border-radius: 2px; }
+  .chat-bubble {
+    max-width: 85%; padding: 9px 13px; border-radius: 14px;
+    font-size: 13.5px; line-height: 1.55; word-break: break-word;
+    animation: bubbleIn 0.3s ease;
+  }
+  @keyframes bubbleIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  .chat-bubble.cream {
+    align-self: flex-start; background: #F5D5E0; color: #5a3e3a;
+    border-bottom-left-radius: 4px;
+  }
+  .chat-bubble.cream::before { content:'🐱 '; font-size:12px; }
+  .chat-hint {
+    text-align: center; font-size: 11px; color: #c0b0a8;
+    padding: 6px 0; pointer-events: none;
+  }
+  .chat-bubble.user {
+    align-self: flex-end; background: #e8f0fe; color: #3d4a5a;
+    border-bottom-right-radius: 4px;
+  }
+  #chat-input-row {
+    display: flex; border-top: 1px solid #f0e0d8; padding: 10px 12px; gap: 6px;
+  }
+  #chat-input {
+    flex:1; border: 1px solid #e8ddd6; border-radius: 18px;
+    padding: 8px 14px; font-size: 13.5px; outline: none;
+    background: #fefefe; color: #4a3728;
+  }
+  #chat-input:focus { border-color: #E5B5C5; }
+  #chat-send {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: #E5B5C5; color: #fff; border: none;
+    font-size: 16px; cursor: pointer; transition: transform 0.15s;
+  }
+  #chat-send:active { transform: scale(0.9); }
+  /* ── 快问推荐区 ── */
+  #cat-quick {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 4px;
+    max-height: 90px; overflow-y: auto; scrollbar-width: thin;
+  }
+  #cat-quick::-webkit-scrollbar { display: none; }
+  .cat-quick-btn {
+    flex: 0 0 auto; border: 1px solid #f0d8dc; background: #fff8f9;
+    color: #8a5a62; border-radius: 14px; padding: 5px 11px;
+    font-size: 12px; cursor: pointer; white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .cat-quick-btn:hover { border-color: #E5B5C5; background: #F5D5E0; transform: translateY(-1px); }
+  .cat-quick-btn.hp { border-color: #d8e8f0; background: #f4fafc; color: #4a6a7a; }
+  .cat-quick-btn.hp:hover { border-color: #a8c8d8; background: #e0f0f8; }
+  /* 猫猫位置提示（居左展示形象） */
+  #cat-stage {
+    position: fixed; left: 6vw; top: 50%; transform: translateY(-50%);
+    z-index: 5; text-align: center; pointer-events: none;
+  }
+  #cat-stage .stage-name {
+    font-size: 22px; color: #c48a9a; font-weight: 600;
+    text-shadow: 0 2px 12px rgba(255,255,255,0.8);
+  }
+  @media (max-width: 1100px) {
+    #chat-panel { width: 340px; right: 20px; }
+    #cat-stage { left: 3vw; }
+  }
+  @media (max-width: 768px) {
+    #info { right: 5px; gap: 6px; }
+    #info .stat { padding: 6px 10px; font-size: 12px; }
+    #chat-panel { width: calc(100vw - 30px); right: 15px; left: 15px; top: auto; bottom: 10px; transform: none; max-height: 60vh; }
+    #chat-msgs { max-height: 30vh; }
+    #cat-stage { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<a id="back" href="index.html">← 返回咖啡馆</a>
+
+<div id="info">
+  <div class="stat" id="stat-name">🐱 奶油</div>
+  <div class="stat" id="stat-mood">😊 平静</div>
+  <div class="stat" id="stat-pet">🖐️ 0 摸摸</div>
+</div>
+<div id="counter">💡 点击奶油摸摸它！连续摸有惊喜~</div>
+
+<!-- 🐱 猫猫舞台（形象-2） -->
+<div id="cat-stage">
+  <div class="stage-name" id="stage-name">🐱 奶油 · 温柔陪伴中</div>
+</div>
+
+<!-- 💬 奶油聊天窗 -->
+<div id="chat-panel">
+  <div id="chat-header">🐱 奶油 · 温柔陪伴中
+    <button id="note-btn" title="健康小本本" onclick="toggleNotePanel()">📓</button>
+  </div>
+  <div id="cat-quick"></div>
+  <div id="chat-msgs">
+    <div class="chat-bubble cream">主人来啦~ 好想你呀！今天过得怎么样？</div>
+  </div>
+  <div class="chat-hint">戳戳奶油，它会回复你哦~</div>
+  <div id="chat-input-row">
+    <input id="chat-input" placeholder="和奶油说说话……" onkeydown="if(event.key==='Enter')sendMsg()">
+    <button id="chat-send" onclick="sendMsg()">➤</button>
+  </div>
+</div>
+
+<!-- 📓 健康小本本面板 -->
+<div id="note-panel" class="hidden">
+  <div class="note-head">📓 健康小本本 <span id="note-close" onclick="toggleNotePanel()">✕</span></div>
+  <div id="note-list"></div>
+  <button id="note-clear" onclick="clearNotes()">🗑️ 清空记录</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  🐱 奶油摸摸页 · Cream Petting Page
+// ══════════════════════════════════════════
+
+let petCount = Number(localStorage.getItem('cream_pet_total') || 0);
+let moodLevel = 0;
+let purrTexts = [];
+let hearts = [];
+let sparkles = [];
+let pawShakes = 0;
+
+// 🐾 亲密度等级（累计摸摸，跨天保存）
+const PET_LEVELS = [
+  { min: 0,  name: '害羞喵', tip: '才认识主人，摸摸会害羞~' },
+  { min: 10, name: '亲近喵', tip: '开始粘人了喵，奶油好幸福~' },
+  { min: 30, name: '黏人喵', tip: '奶油已经离不开主人啦！' },
+  { min: 60, name: '挚爱喵', tip: '你是奶油此生最爱的主人！' },
+];
+const PET_MILESTONES = [10, 30, 60, 100];
+function getLevel(pc) {
+  let lv = PET_LEVELS[0];
+  for (let L of PET_LEVELS) if (pc >= L.min) lv = L;
+  return lv;
+}
+
+const PURRS = [
+  '呼噜呼噜~', '喵~', '蹭蹭！', '好舒服喵~', '再摸摸嘛~',
+  '呜喵~~', 'prrrr...', '最喜欢主人了！', '=^ω^=', '(=´∇｀=)',
+  '还要还要！', '呼噜噜噜~', '喵呜~❤️', '蹭蹭蹭蹭蹭！',
+];
+
+new p5(function(p) {
+  let creamCat;
+  let canvas;
+  let catImg = null;  // 形象-2 图片
+
+  p.preload = function() {
+    // 加载形象-2 奶油图（透明底 PNG）
+    catImg = p.loadImage('images/cream.png');
+  };
+
+  p.setup = function() {
+    canvas = p.createCanvas(p.windowWidth, p.windowHeight);
+    canvas.style('position', 'fixed');
+    canvas.style('top', '0');
+    canvas.style('left', '0');
+    canvas.style('z-index', '1');
+    p.pixelDensity(1);
+
+    creamCat = {
+      x: p.width * 0.30,   // 居左舞台（聊天窗在右侧）
+      y: p.height * 0.55,
+      baseY: p.height * 0.55,
+      size: Math.min(p.width, p.height) * 0.28,  // 形象更大更醒目
+      targetSize: Math.min(p.width, p.height) * 0.28,
+      squish: 1.0,
+      squishRecover: 0.95,
+      earWiggle: 0, earV: 0.03,
+      tailA: 0, tailV: 0.04,
+      blinkT: 80, blinking: false,
+      shakeX: 0, shakeRecover: 0.9,
+      eyesFollowX: 0, eyesFollowY: 0,
+      purrBubble: null,
+      bellyUp: false,
+      bellyProgress: 0,
+    };
+  };
+
+  p.draw = function() {
+    p.clear();
+
+    let c = creamCat;
+    let mx = p.mouseX, my = p.mouseY;
+
+    // === Update ===
+    // Eye follow
+    let dx = mx - c.x, dy = my - c.y;
+    let dist = Math.sqrt(dx*dx+dy*dy);
+    c.eyesFollowX = p.constrain(dx * 0.03, -8, 8);
+    c.eyesFollowY = p.constrain(dy * 0.03, -6, 6);
+
+    // Squish recovery
+    c.squish += (1.0 - c.squish) * (1 - c.squishRecover) * 2;
+    c.size += (c.targetSize - c.size) * 0.1;
+
+    // Shake recovery
+    c.shakeX *= c.shakeRecover;
+    if (Math.abs(c.shakeX) < 0.05) c.shakeX = 0;
+
+    // Animations
+    c.earWiggle += c.earV;
+    c.tailA += c.tailV;
+
+    // Blink
+    c.blinkT--;
+    if (c.blinkT <= 0) { c.blinking = true; c.blinkT = 80 + Math.floor(Math.random()*150); }
+    if (c.blinking && c.blinkT < 75) c.blinking = false;
+
+    // 转圈动画（摸到超幸福时：转一整圈后回正，带冷却）
+    if (moodLevel > 80) {
+      if (c.bellyProgress >= 0) {
+        c.bellyProgress = Math.min(1, c.bellyProgress + 0.01);  // 0.01/帧 ≈ 1.2秒转完一圈（比原来慢一倍）
+        if (c.bellyProgress >= 1) c.bellyProgress = -1;  // 转完一圈，进入冷却
+      }
+    } else if (c.bellyProgress < 0) {
+      c.bellyProgress = 0;  // 心情回落，解除冷却
+    }
+
+    // === Draw Cat（形象-2 图片版）===
+    p.push();
+    p.translate(c.x + c.shakeX, c.y);
+
+    let s = c.size;
+    let bp = c.bellyProgress;
+
+    if (bp > 0.3) {
+      // 转圈圈：旋转一整圈后回到正常状态（360°=0°，回正无缝衔接）
+      p.rotate(p.map(bp, 0.3, 1, 0, p.TWO_PI));
+    }
+
+    // 图片缩放（squish 压缩 + 呼吸浮动）
+    p.scale(1, c.squish);
+    let floatY = Math.sin(p.frameCount * 0.02) * s * 0.03;
+    p.translate(0, floatY);
+
+    // 耳朵微动
+    let wg = Math.sin(c.earWiggle) * s * 0.01;
+
+    // 绘制形象图（中心对齐，带发光柔边）
+    if (catImg && catImg.width > 0) {
+      p.blendMode(p.SCREEN);  // 发光效果
+      p.tint(255, 235);
+      p.image(catImg, -s - s*0.05 + wg, -s - s*0.05, s*2.1, s*2.1);
+      p.noTint();
+      p.blendMode(p.BLEND);
+    }
+
+    // 眼睛跟随（叠加在图片上的高光点，让形象有生命感）
+    if (!(bp > 0.3) && catImg && catImg.width > 0) {
+      let ex = c.eyesFollowX, ey = c.eyesFollowY;
+      // 小高光（根据眼睛位置估计，形象图眼睛大致在头部 1/3 高度）
+      p.fill(255, 255, 255, 60);
+      p.noStroke();
+      p.ellipse(-s*0.10 + ex, -s*0.42 + ey, s*0.045, s*0.05);
+      p.ellipse(s*0.10 + ex, -s*0.42 + ey, s*0.045, s*0.05);
+    }
+
+    p.pop();
+
+    // === Purr text bubbles ===
+    for (let i=purrTexts.length-1; i>=0; i--) {
+      let pt = purrTexts[i];
+      pt.y -= pt.vy;
+      pt.alpha -= 0.8;
+      pt.vy *= 1.02;
+      if (pt.alpha <= 0) { purrTexts.splice(i,1); continue; }
+      p.textAlign(p.CENTER);
+      p.textSize(18 + pt.scale * 2);
+      p.fill(180, 100, 80, pt.alpha);
+      p.noStroke();
+      p.text(pt.text, pt.x, pt.y);
+    }
+
+    // === Hearts ===
+    for (let i=hearts.length-1; i>=0; i--) {
+      let h = hearts[i];
+      h.y += h.vy;
+      h.x += h.vx;
+      h.vy -= 0.02;
+      h.alpha -= 1.2;
+      h.size += 0.3;
+      if (h.alpha <= 0) { hearts.splice(i,1); continue; }
+      p.push();
+      p.translate(h.x, h.y);
+      p.scale(h.size/20);
+      p.fill(255, h.r, h.r+80, h.alpha);
+      p.noStroke();
+      p.beginShape();
+      p.vertex(0, 3);
+      p.bezierVertex(-5, -3, -10, 2, 0, 10);
+      p.bezierVertex(10, 2, 5, -3, 0, 3);
+      p.endShape();
+      p.pop();
+    }
+
+    // === Sparkles ===
+    for (let i=sparkles.length-1; i>=0; i--) {
+      let sp = sparkles[i];
+      sp.x += sp.vx; sp.y += sp.vy;
+      sp.alpha -= 1.0;
+      if (sp.alpha <= 0) { sparkles.splice(i,1); continue; }
+      p.push(); p.translate(sp.x, sp.y);
+      p.fill(255, 220, 150, sp.alpha); p.noStroke();
+      let a = p.PI/5;
+      p.beginShape();
+      for (let j=0;j<10;j++) {
+        let r=j%2===0?3:6;
+        p.vertex(p.cos(j*a-p.HALF_PI)*r, p.sin(j*a-p.HALF_PI)*r);
+      }
+      p.endShape(p.CLOSE);
+      p.pop();
+    }
+
+    // === Mood decay ===
+    moodLevel = Math.max(0, moodLevel - 0.05);
+    updateUI();
+  };
+
+  p.mousePressed = function() {
+    let c = creamCat;
+    // Check if click is near the cat
+    let dx = p.mouseX - c.x, dy = p.mouseY - c.y;
+    let dist = Math.sqrt(dx*dx+dy*dy);
+    if (dist > c.size * 1.5) return;
+
+    petCount++;
+    localStorage.setItem('cream_pet_total', petCount);
+    moodLevel = Math.min(100, moodLevel + 8);
+    recordStat('cream_pets');
+    // 🎉 里程碑彩蛋（10/30/60/100）
+    if (PET_MILESTONES.includes(petCount)) celebratePet(petCount);
+    playPurr();
+    c.squish = 0.75;
+    c.targetSize = c.size + 15;
+    setTimeout(() => { c.targetSize = 100; }, 200);
+
+    // Shake (happy wiggle)
+    c.shakeX = (Math.random()-0.5) * 12;
+
+    // Heart burst
+    for (let i=0; i<6; i++) {
+      hearts.push({
+        x: c.x + (Math.random()-0.5)*60,
+        y: c.y - c.size*0.6,
+        vy: -2 - Math.random()*3,
+        vx: (Math.random()-0.5)*2,
+        alpha: 100,
+        size: 14 + Math.random()*12,
+        r: Math.floor(200+Math.random()*55),
+      });
+    }
+
+    // Purr text（按亲密度等级升级台词）
+    let text = PURRS[Math.floor(Math.random()*PURRS.length)];
+    let lv = getLevel(petCount);
+    if (lv.min >= 60) text = '主人我好爱你喵！！！💕';
+    else if (lv.min >= 30) text = '已经离不开主人了喵~~~';
+    else if (lv.min >= 10) text = '呜呜好幸福喵！！！';
+    purrTexts.push({
+      x: c.x + (Math.random()-0.5)*80,
+      y: c.y - c.size*0.7,
+      vy: 1.5,
+      alpha: 90,
+      text: text,
+      scale: Math.floor(Math.random()*3),
+    });
+
+    // Sparkles
+    for (let i=0; i<4; i++) {
+      sparkles.push({
+        x: c.x+(Math.random()-0.5)*80,
+        y: c.y-c.size*0.5,
+        vx: (Math.random()-0.5)*2,
+        vy: -1-Math.random()*2,
+        alpha: 80,
+      });
+    }
+
+    // Belly up trigger
+    if (moodLevel >= 90 && c.bellyProgress < 0.3) {
+      purrTexts.push({
+        x: c.x, y: c.y-c.size*0.5,
+        vy: 1.2, alpha: 100,
+        text: '转圈圈啦！！！(≧∇≦)',
+        scale: 1,
+      });
+    }
+
+    updateUI();
+  };
+
+  p.windowResized = function() {
+    p.resizeCanvas(p.windowWidth, p.windowHeight);
+    creamCat.x = p.width * 0.30;
+    creamCat.y = p.height * 0.55;
+    creamCat.baseY = p.height * 0.55;
+    creamCat.size = Math.min(p.width, p.height) * 0.28;
+    creamCat.targetSize = creamCat.size;
+  };
+
+  function updateUI() {
+    let moodEl = document.getElementById('stat-mood');
+    let petEl = document.getElementById('stat-pet');
+    let counterEl = document.getElementById('counter');
+    let stageEl = document.getElementById('stage-name');
+
+    let moodText = '😊 平静';
+    if (moodLevel > 80) moodText = '🥰 超幸福';
+    else if (moodLevel > 50) moodText = '😆 开心';
+    else if (moodLevel > 20) moodText = '🙂 舒服';
+    moodEl.textContent = moodText + ' ' + Math.floor(moodLevel) + '%';
+
+    petEl.textContent = '🖐️ ' + petCount + ' 摸摸';
+
+    let lv = getLevel(petCount);
+    counterEl.textContent = '🏅 ' + lv.name + ' · ' + lv.tip;
+    if (stageEl) stageEl.textContent = '🐱 奶油 · ' + lv.name;
+  }
+});
+
+// ═══ 💬 奶油聊天窗 ═══
+const CREAM_CHAT = [
+  "主人今天累不累呀？累了就靠着我休息一会儿~",
+  "外面天气好好，想和主人一起去晒太阳……",
+  "刚刚数了一下，主人已经摸了人家好多次啦~好幸福！",
+  "主人吃饭了吗？不要饿着自己哦！",
+  "我一直在等主人来呢……（蹭蹭）",
+  "今天有什么开心的事吗？说给奶油听听~",
+  "不管发生什么，奶油都会一直陪着主人的！",
+  "主人的手好温暖……再摸摸我好不好？",
+  "嘻嘻，看到主人心情就变好了~",
+  "主人主人，我刚刚梦到你了！",
+  "奶油最喜欢主人了，没有之一！",
+  "累了的话就休息吧，奶油帮你看着~",
+  "主人笑起来最好看了，要多笑哦！",
+  "今天晚上会冷，主人记得盖好被子~",
+  "奶油会一直在这里等主人，不着急，慢慢来~",
+];
+
+// ═══ 🎉 摸摸里程碑彩蛋：满屏爱心雨 ═══
+function celebratePet(count) {
+  try { playSuccess(); } catch(e) {}
+  let rain = document.createElement('div');
+  rain.className = 'heart-rain';
+  let emojis = ['💖','💕','💗','❤️','🩷','✨','🌸','🐾'];
+  for (let i = 0; i < 42; i++) {
+    let s = document.createElement('span');
+    s.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left = (Math.random()*100) + 'vw';
+    s.style.fontSize = (18 + Math.random()*26) + 'px';
+    s.style.setProperty('--s', (0.6 + Math.random()*0.9).toFixed(2));
+    s.style.animationDuration = (2.2 + Math.random()*2) + 's';
+    rain.appendChild(s);
+  }
+  document.body.appendChild(rain);
+  setTimeout(() => rain.remove(), 5200);
+  let lv = getLevel(count);
+  addCreamMsg('🎉 第 ' + count + ' 次摸摸达成！奶油升到【' + lv.name + '】啦！' + lv.tip);
+}
+
+// ═══ 📓 健康小本本（记住主人的健康关注点）═══
+const HEALTH_KEYWORDS = {
+  '感冒': ['感冒','着凉','流鼻涕','鼻塞','打喷嚏'],
+  '发烧': ['发烧','发热','体温','低烧','高烧'],
+  '咳嗽': ['咳嗽','咳','喉咙痒','痰'],
+  '头痛': ['头痛','头疼','偏头痛','头晕'],
+  '过敏': ['过敏','皮疹','起疹','荨麻疹','痒'],
+  '口腔溃疡': ['口腔溃疡','溃疡','口疮','嘴破'],
+  '胃疼': ['胃疼','胃痛','胃胀','反酸','烧心'],
+  '肚子': ['肚子疼','腹痛','拉肚子','腹泻','便秘','肠胃炎'],
+  '失眠': ['失眠','睡不着','入睡难','熬夜','多梦'],
+  '嗓子': ['嗓子疼','喉咙痛','咽炎','咽喉'],
+  '眼睛': ['眼睛干','眼疲劳','视力','看手机多'],
+  '肩颈': ['脖子酸','颈椎','肩颈','落枕'],
+};
+function recordHealthNote(text) {
+  let t = text.toLowerCase();
+  let hit = null;
+  for (let [topic, words] of Object.entries(HEALTH_KEYWORDS)) {
+    if (words.some(w => t.includes(w))) { hit = topic; break; }
+  }
+  if (!hit) return;
+  let notes = JSON.parse(localStorage.getItem('cream_health_notes') || '{}');
+  let today = new Date().toISOString().slice(0, 10);
+  let n = notes[hit] || { count: 0, lastDate: '' };
+  n.count++; n.lastDate = today;
+  notes[hit] = n;
+  localStorage.setItem('cream_health_notes', JSON.stringify(notes));
+}
+function getHealthNotes() {
+  return JSON.parse(localStorage.getItem('cream_health_notes') || '{}');
+}
+function toggleNotePanel() {
+  let p = document.getElementById('note-panel');
+  if (!p) return;
+  p.classList.toggle('hidden');
+  if (!p.classList.contains('hidden')) renderNotes();
+}
+function renderNotes() {
+  let list = document.getElementById('note-list');
+  if (!list) return;
+  let notes = getHealthNotes();
+  let entries = Object.entries(notes);
+  list.innerHTML = '';
+  if (!entries.length) {
+    list.innerHTML = '<div id="note-empty">还没有记录喵~<br>和奶油聊身体哪里不舒服，<br>她会记下来关心你~</div>';
+    return;
+  }
+  entries.sort((a, b) => b[1].lastDate.localeCompare(a[1].lastDate));
+  entries.forEach(([topic, n]) => {
+    let div = document.createElement('div');
+    div.className = 'note-item';
+    div.innerHTML = '<span class="nt-name">🩺 ' + topic + '</span><span class="nt-meta">问过 ' + n.count + ' 次 · ' + n.lastDate + '</span>';
+    list.appendChild(div);
+  });
+}
+function clearNotes() {
+  localStorage.removeItem('cream_health_notes');
+  renderNotes();
+  addCreamMsg('好哦，小本本擦干净啦~ 主人要照顾好自己喵！');
+}
+
+// ═══ 💬 多轮对话记忆（最近8轮，超出丢最旧）═══
+let chatHistory = [];
+const MAX_HISTORY = 16;
+function pushHistory(role, content) {
+  if (!content || !content.trim()) return;
+  chatHistory.push({ role: role, content: content });
+  if (chatHistory.length > MAX_HISTORY) chatHistory.splice(0, chatHistory.length - MAX_HISTORY);
+}
+
+function addCreamMsg(text) {
+  let msgs = document.getElementById('chat-msgs');
+  let div = document.createElement('div');
+  div.className = 'chat-bubble cream';
+  div.textContent = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  while (msgs.children.length > 30) msgs.removeChild(msgs.firstChild);
+  return div;
+}
+
+function addUserMsg(text) {
+  let msgs = document.getElementById('chat-msgs');
+  let div = document.createElement('div');
+  div.className = 'chat-bubble user';
+  div.textContent = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  while (msgs.children.length > 30) msgs.removeChild(msgs.firstChild);
+}
+
+// 🤖 AI关键词匹配安慰回复
+const AI_REPLIES = {
+  tired: [
+    "主人辛苦了！快躺下，奶油帮你踩踩肩~ 呼噜呼噜……",
+    "累了就休息吧，不要硬撑哦。奶油一直在这里~",
+    "今天一定很忙吧？来，把头靠在奶油身上，休息一下~",
+  ],
+  sad: [
+    "怎么了主人？不开心的话就和奶油说说，我会认真听的~",
+    "抱抱！把所有不开心都交给奶油吧，我帮你吃掉它们！",
+    "没关系的，难过的时候奶油陪你一起难过，然后我们一起好起来~",
+  ],
+  happy: [
+    "嘻嘻，主人开心奶油也开心！今天一定是美好的一天~",
+    "太好了！主人笑起来最好看了，要多笑哦！",
+    "有什么好事发生吗？快说给奶油听听，我也要一起高兴！",
+  ],
+  worry: [
+    "别担心主人，事情一件一件来，奶油陪你一起面对~",
+    "焦虑的时候深呼吸，奶油数到三：一……二……三……好点了吗？",
+    "不管发生什么，奶油都相信主人能处理好！你最棒了！",
+  ],
+  lonely: [
+    "奶油一直在这里呀，一步都不会走开的~",
+    "主人怎么会是一个人呢？你有奶油、橘橘、黑黑，我们都爱你！",
+    "来，奶油蹭蹭你~ 这样就不孤单了吧？",
+  ],
+  love: [
+    "奶油也最爱主人了！！！（疯狂蹭蹭）",
+    "啊啊啊主人说喜欢我！今天是最幸福的一天~",
+    "主人的喜欢是奶油每天最期待的事情！（摇尾巴）",
+  ],
+  default: [
+    "嗯嗯，奶油在听呢~ 主人继续说~",
+    "主人说的每一句话奶油都认真记住了！",
+    "虽然奶油不是很懂，但是陪在主人身边就很开心了~",
+    "主人和奶油聊天，奶油好幸福呀！",
+  ],
+};
+
+function getAIReply(text) {
+  let t = text.toLowerCase();
+  if (/[累困疲乏倦]\s*[死了得很]|好累|累死|疲惫|没精神/.test(t)) return 'tired';
+  if (/[难过伤心哭悲郁闷烦]\s*[死了得很]|不开心|难受|想哭|低落|沮丧|emo/.test(t)) return 'sad';
+  if (/[开心高兴快乐幸福好棒太好了哈哈哈嘻嘻].{0,4}|真[好棒]|太[好棒]/.test(t)) return 'happy';
+  if (/[担心焦虑紧张害怕不安烦恼迷茫].{0,4}|怎么办|不知道|不确定|怕/.test(t)) return 'worry';
+  if (/[孤独寂寞孤单一个人].{0,4}|没人|想[你我]了|陪我/.test(t)) return 'lonely';
+  if (/[喜欢爱].{0,4}[你我]|[你我].{0,4}[喜欢爱]|爱你|想你|超[级爱]/.test(t)) return 'love';
+  return 'default';
+}
+
+// ═══ 🤖 真AI接入（医小喵方案B：人设路由 + 优雅降级）═══
+const AI_API = (location.protocol === 'file:') ? 'http://localhost:8000' : location.origin;
+let aiOnline = null;  // null=未探测 true/false=探测结果
+
+// ═══ 💡 快问推荐（方案C：固定互动 + 动态健康主题）═══
+const QUICK_FIXED = [
+  { t: '😊 摸摸头', q: '主人心情不好，摸摸我好不好' },
+  { t: '🥰 想你了', q: '奶油，我今天有点累' },
+  { t: '🌙 晚安', q: '奶油，陪我聊聊天吧' },
+];
+
+function initCatQuick() {
+  let box = document.getElementById('cat-quick');
+  if (!box) return;
+  // 固定互动快问
+  QUICK_FIXED.forEach(b => {
+    let btn = document.createElement('button');
+    btn.className = 'cat-quick-btn';
+    btn.textContent = b.t;
+    btn.onclick = () => { let inp = document.getElementById('chat-input'); inp.value = b.q; sendMsg(); };
+    box.appendChild(btn);
+  });
+  // 动态健康主题（来自医小喵 /cat/topics，后端离线自动跳过）
+  fetch(AI_API + '/cat/topics').then(r => r.json()).then(data => {
+    let me = (data.cats || []).find(c => c.id === 'cream');
+    if (!me || !me.skills) return;
+    me.skills.forEach(s => {
+      let btn = document.createElement('button');
+      btn.className = 'cat-quick-btn hp';
+      btn.textContent = '🩺 ' + s;
+      btn.onclick = () => { let inp = document.getElementById('chat-input'); inp.value = s + '有什么要注意的？'; sendMsg(); };
+      box.appendChild(btn);
+    });
+  }).catch(() => {});
+}
+initCatQuick();
+
+// 探测医小喵后端是否在线（结果缓存）
+function checkAI(cb) {
+  if (aiOnline !== null) { cb(aiOnline); return; }
+  let ctrl = new AbortController();
+  let timer = setTimeout(() => ctrl.abort(), 1200);
+  fetch(AI_API + '/health', { signal: ctrl.signal })
+    .then(r => { clearTimeout(timer); aiOnline = r.ok; cb(aiOnline); })
+    .catch(() => { clearTimeout(timer); aiOnline = false; cb(false); });
+}
+
+// 真AI流式问答：打字机效果逐字追加
+function askCatStream(text) {
+  let bubble = addCreamMsg('');  // 空气泡开始打字
+  let typing = true;
+  let dots = 0;
+  bubble.textContent = '奶油思考中';
+  let timer = setInterval(() => {
+    if (typing) {
+      dots = (dots % 3) + 1;
+      bubble.textContent = '奶油思考中' + '…'.repeat(dots);
+    }
+  }, 400);
+
+  fetch(AI_API + '/cat/chat/stream?cat_id=cream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question: text, user: '猫咖主人', history: chatHistory.slice(0, -1) })
+  }).then(res => {
+    if (!res.ok || !res.body) throw new Error('bad');
+    clearInterval(timer);
+    typing = false;
+    bubble.textContent = '';
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    function pump() {
+      return reader.read().then(({ done, value }) => {
+        if (done) {
+          bubble.classList.add('ai-done');
+          pushHistory('assistant', bubble.textContent);
+          return;
+        }
+        buf += decoder.decode(value, { stream: true });
+        let lines = buf.split('\n');
+        buf = lines.pop();
+        for (let line of lines) {
+          if (!line.trim()) continue;
+          try {
+            let obj = JSON.parse(line);
+            if (obj.delta) { bubble.textContent += obj.delta; scrollChat(); }
+          } catch (e) {}
+        }
+        return pump();
+      });
+    }
+    return pump();
+  }).catch(() => {
+    // 流式失败 → 降级关键词回复
+    clearInterval(timer);
+    let category = getAIReply(text);
+    let replies = AI_REPLIES[category];
+    bubble.textContent = replies[Math.floor(Math.random() * replies.length)];
+    pushHistory('assistant', bubble.textContent);
+  });
+}
+
+function scrollChat() {
+  let msgs = document.getElementById('chat-msgs');
+  if (msgs) msgs.scrollTop = msgs.scrollHeight;
+}
+
+function sendMsg() {
+  let input = document.getElementById('chat-input');
+  let text = input.value.trim();
+  if (!text) return;
+  addUserMsg(text);
+  input.value = '';
+  recordHealthNote(text);       // 📓 记入健康小本本
+  pushHistory('user', text);    // 💬 多轮记忆
+  checkAI(online => {
+    if (online) {
+      askCatStream(text);
+    } else {
+      // 降级：AI关键词匹配回复
+      let category = getAIReply(text);
+      let replies = AI_REPLIES[category];
+      let reply = replies[Math.floor(Math.random() * replies.length)];
+      setTimeout(() => {
+        addCreamMsg(reply);
+        pushHistory('assistant', reply);
+      }, 500 + Math.random() * 800);
+    }
+  });
+}
+
+// 奶油主动发消息（每15-35秒，优先关心健康小本本里的近期记录）
+function autoCreamMsg() {
+  let msg = null;
+  let notes = getHealthNotes();
+  let recent = Object.entries(notes).filter(([t, n]) => {
+    if (!n.lastDate) return false;
+    let days = (Date.now() - new Date(n.lastDate).getTime()) / 86400000;
+    return days <= 2;
+  });
+  if (recent.length && Math.random() < 0.35) {
+    let [topic] = recent[Math.floor(Math.random() * recent.length)];
+    msg = '主人，你之前说' + topic + '不舒服，现在好点了吗？奶油一直惦记着呢喵~';
+  } else {
+    msg = CREAM_CHAT[Math.floor(Math.random() * CREAM_CHAT.length)];
+  }
+  addCreamMsg(msg);
+  setTimeout(autoCreamMsg, 15000 + Math.random() * 20000);
+}
+setTimeout(autoCreamMsg, 8000);
+
+// 点击奶油时也添加一条回复（和摸摸一起触发）
+let origMousePressed = null;
+document.addEventListener('DOMContentLoaded', function() {
+  // 拦截p5的mousePressed太复杂，用独立逻辑：监听canvas点击
+  let canvas = document.querySelector('canvas');
+  if (canvas) {
+    canvas.addEventListener('click', function(e) {
+      // 判断是否点到了奶油身上（和p5的dist逻辑类似）
+      let cx = window.innerWidth/2, cy = window.innerHeight/2;
+      let d = Math.sqrt((e.clientX-cx)**2 + (e.clientY-cy)**2);
+      if (d < 200) {
+        let msg = CREAM_CHAT[Math.floor(Math.random() * CREAM_CHAT.length)];
+        addCreamMsg(msg);
+      }
+    });
+  }
+});
+</script>
+</body>
+</html>

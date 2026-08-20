@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meow Cafe · UI/UX 原型展示</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'YouYuan','幼圆','PingFang SC','Microsoft YaHei',sans-serif;
+    background: linear-gradient(160deg, #1a1a2e 0%, #16213e 100%);
+    color: #e8e8f0; min-height: 100vh; padding: 30px 20px 60px;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 30px; }
+  header h1 { font-size: 34px; color: #ffd166; letter-spacing: 3px; }
+  header .sub { color: #8a93b0; margin-top: 8px; font-size: 14px; }
+  header .cats { font-size: 26px; margin-top: 6px; letter-spacing: 8px; }
+
+  /* ── 色板 ── */
+  .palette {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px; margin: 24px 0 30px;
+  }
+  .palette .card {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px; padding: 14px; text-align: center;
+    transition: transform .25s;
+  }
+  .palette .card:hover { transform: translateY(-4px); }
+  .palette .swatch {
+    width: 100%; height: 48px; border-radius: 10px; margin-bottom: 8px;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .palette .name { font-size: 13px; color: #e8e8f0; }
+  .palette .hex { font-size: 11px; color: #8a93b0; margin-top: 3px; }
+
+  /* ── Tab 导航 ── */
+  .tabs {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    margin-bottom: 22px;
+  }
+  .tabs button {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    color: #b8c0d0; padding: 9px 18px; border-radius: 22px; cursor: pointer;
+    font-size: 14px; transition: all .25s; font-family: inherit;
+  }
+  .tabs button:hover { border-color: #ffd166; color: #ffd166; transform: translateY(-2px); }
+  .tabs button.active {
+    background: rgba(255,209,102,0.15); border-color: #ffd166; color: #ffd166;
+    box-shadow: 0 0 12px rgba(255,209,102,0.25);
+  }
+
+  /* ── 原型画布 ── */
+  .stage {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px; padding: 30px; min-height: 520px;
+    display: none; animation: fadeIn .4s ease;
+  }
+  .stage.show { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; } }
+  .stage-title { color: #ffd166; font-size: 20px; margin-bottom: 4px; letter-spacing: 2px; }
+  .stage-desc { color: #8a93b0; font-size: 13px; margin-bottom: 20px; }
+
+  /* ── 手机原型框 ── */
+  .phone {
+    width: 320px; margin: 0 auto; border-radius: 24px; overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.2); box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    background: #fff8f0; color: #4a3728; position: relative;
+  }
+  .phone .hero {
+    height: 150px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; background: linear-gradient(135deg, #ffe0cc, #ffd4e0, #ffe8d6);
+    position: relative; overflow: hidden;
+  }
+  .phone .hero .t { font-size: 20px; font-weight: 700; color: #d4687c; text-shadow: 0 1px 6px rgba(255,255,255,0.8); }
+  .phone .hero .s { font-size: 10px; color: #8b6f5e; margin-top: 4px; }
+  .phone .hero .btn {
+    margin-top: 8px; padding: 4px 14px; background: #f4a460; color: #fff;
+    border-radius: 20px; font-size: 10px; box-shadow: 0 2px 8px rgba(244,164,96,0.4);
+  }
+  .phone .hero .float-cat { position: absolute; font-size: 16px; animation: bob 3s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .phone .cats-row {
+    display: flex; gap: 8px; padding: 14px 10px; justify-content: center;
+    background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="120"><rect width="300" height="120" fill="%23e8c8a0"/></svg>') center/cover;
+  }
+  .phone .mini-card {
+    width: 62px; text-align: center; background: rgba(255,255,255,0.3);
+    border: 2px solid rgba(255,255,255,0.5); border-radius: 12px; padding: 8px 4px;
+  }
+  .phone .mini-card .av { font-size: 22px; }
+  .phone .mini-card .nm { font-size: 9px; margin-top: 4px; font-weight: 600; }
+  .phone .mini-card .ds { font-size: 7px; color: #8b6f5e; margin-top: 2px; }
+  .phone .section { text-align: center; padding: 12px 10px; }
+  .phone .section h3 { font-size: 13px; color: #d4687c; margin-bottom: 8px; }
+  .phone .menu-item {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #fff; border-radius: 10px; padding: 8px 12px; margin-bottom: 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06); font-size: 11px;
+  }
+  .phone .menu-item .pr { color: #f4a460; font-weight: 700; }
+
+  /* 聊天原型 */
+  .phone .chat-window {
+    background: rgba(255,255,255,0.92); border-radius: 14px; margin: 10px;
+    overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  }
+  .phone .chat-h { background: #E5B5C5; color: #fff; text-align: center; padding: 6px; font-size: 10px; }
+  .phone .chat-b { padding: 8px; min-height: 90px; font-size: 9px; }
+  .phone .bubble { max-width: 80%; padding: 5px 8px; border-radius: 10px; margin-bottom: 5px; font-size: 9px; }
+  .phone .bubble.u { background: #d4687c; color: #fff; margin-left: auto; border-bottom-right-radius: 2px; }
+  .phone .bubble.c { background: #f5d5e0; color: #5a3e3a; border-bottom-left-radius: 2px; }
+  .phone .chat-i { display: flex; gap: 5px; padding: 6px; background: #fff; border-top: 1px solid #f0e8e4; }
+  .phone .chat-i input { flex: 1; border: 1px solid #e0d5cc; border-radius: 14px; padding: 4px 10px; font-size: 9px; }
+  .phone .chat-i .send { background: #E5B5C5; color: #fff; border: none; border-radius: 14px; padding: 4px 10px; font-size: 9px; }
+  .phone .quick-row { display: flex; gap: 4px; padding: 6px 8px 0; flex-wrap: wrap; }
+  .phone .quick { font-size: 8px; background: #fff0f3; border: 1px solid #f0c8d4; color: #d4687c; border-radius: 10px; padding: 3px 7px; }
+
+  /* 游戏原型 */
+  .phone .game-zone { background: linear-gradient(160deg, #FFE3C9, #FFD8B8); padding: 14px; text-align: center; }
+  .phone .game-cat { font-size: 40px; display: block; animation: bob 2s ease-in-out infinite; }
+  .phone .game-score { font-size: 16px; font-weight: 700; color: #E8773B; margin: 6px 0; }
+  .phone .game-timer { font-size: 10px; color: #b8a090; }
+  .phone .game-can { font-size: 26px; display: inline-block; margin: 6px 3px; cursor: pointer; transition: transform .15s; }
+
+  /* 深夜守护原型 */
+  .phone.dark { background: #3a3450; color: #e8e0ff; }
+  .phone.dark .night-sky {
+    background: linear-gradient(180deg, #1a1630, #3a3450); padding: 30px 10px; text-align: center; position: relative;
+  }
+  .phone.dark .night-sky .star { position: absolute; color: #ffd700; font-size: 8px; animation: twinkle 2s infinite; }
+  @keyframes twinkle { 0%,100% { opacity: .3; } 50% { opacity: 1; } }
+  .phone.dark .night-cat { font-size: 42px; display: block; }
+  .phone.dark .night-text { font-size: 11px; color: #c8b8e8; margin-top: 8px; }
+  .phone.dark .breathe { font-size: 10px; color: #7a6ef0; margin-top: 6px; animation: bob 4s ease-in-out infinite; }
+  .phone.dark .chat-window { background: rgba(58,52,80,0.92); }
+  .phone.dark .chat-h { background: #4a4265; }
+  .phone.dark .bubble.c { background: #4a4265; color: #e8e0ff; }
+  .phone.dark .quick { background: #4a4265; border-color: #7a6ef0; color: #c8b8e8; }
+  .phone.dark .chat-i { background: #3a3450; border-top-color: #4a4265; }
+  .phone.dark .chat-i input { background: #4a4265; border-color: #5a4e70; color: #e8e0ff; }
+
+  /* 绘卷原型 */
+  .scroll-proto {
+    background: #fdf9f2; border-radius: 12px; padding: 18px; color: #8b5e5e;
+    position: relative; border: 1px solid #e0d0c4;
+  }
+  .scroll-proto .axis { position: absolute; top: 0; bottom: 0; width: 8px; background: linear-gradient(90deg, #b08a70, #d4b090); border-radius: 4px; }
+  .scroll-proto .axis.l { left: -4px; } .scroll-proto .axis.r { right: -4px; }
+  .scroll-proto .seal { width: 28px; height: 28px; border: 2px solid #c87060; border-radius: 6px; color: #c87060; font-size: 12px; display: flex; align-items: center; justify-content: center; transform: rotate(8deg); margin: 0 auto 8px; }
+  .scroll-proto .pt { text-align: center; font-size: 16px; letter-spacing: 3px; }
+  .scroll-proto .ps { text-align: center; font-size: 10px; color: #b89890; margin-bottom: 12px; }
+  .scroll-proto .art-row { display: flex; gap: 10px; justify-content: center; }
+  .scroll-proto .art {
+    width: 80px; background: #fff; border-radius: 8px; padding: 8px; text-align: center;
+    border: 1px solid #e8ddd6; box-shadow: 0 2px 8px rgba(120,80,60,0.1);
+  }
+  .scroll-proto .art .img { font-size: 26px; }
+  .scroll-proto .art .h { font-size: 9px; margin-top: 4px; color: #8b5e5e; }
+  .scroll-proto .art .jp { font-size: 7px; color: #c0a898; }
+  .scroll-proto .entry-row { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+  .scroll-proto .entry {
+    flex: 1; max-width: 130px; background: linear-gradient(160deg, #fffefb, #faf5f1);
+    border: 1px solid #e0d0c4; border-radius: 10px; padding: 10px; text-align: center; position: relative; overflow: hidden;
+  }
+  .scroll-proto .entry::before { content:''; position: absolute; top:0; right:0; border-width: 0 14px 14px 0; border-style: solid; border-color: transparent #c87060 transparent transparent; opacity: .5; }
+  .scroll-proto .entry .ei { font-size: 18px; }
+  .scroll-proto .entry .en { font-size: 12px; margin-top: 3px; letter-spacing: 2px; }
+
+  footer { text-align: center; color: #8a93b0; font-size: 12px; margin-top: 30px; line-height: 1.8; }
+  .note {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px; padding: 14px 18px; color: #8a93b0; font-size: 12px; margin-top: 24px; line-height: 1.8;
+  }
+  .note b { color: #ffd166; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="cats">🐱🍊🐈⬛🤍</div>
+    <h1>Meow Cafe · UI/UX 原型</h1>
+    <div class="sub">AI猫猫陪伴助手 · 交互原型展示 · 2026年8月19日 · 由咪咪绘制</div>
+  </header>
+
+  <!-- 色彩系统 -->
+  <div class="palette">
+    <div class="card"><div class="swatch" style="background:#d4687c"></div><div class="name">主色·玫瑰粉</div><div class="hex">#d4687c</div></div>
+    <div class="card"><div class="swatch" style="background:#f4a460"></div><div class="name">辅助·橘金</div><div class="hex">#f4a460</div></div>
+    <div class="card"><div class="swatch" style="background:#fff8f0"></div><div class="name">背景·奶油白</div><div class="hex">#fff8f0</div></div>
+    <div class="card"><div class="swatch" style="background:#E5B5C5"></div><div class="name">奶油·粉</div><div class="hex">#E5B5C5</div></div>
+    <div class="card"><div class="swatch" style="background:#FF9A56"></div><div class="name">橘橘·橙</div><div class="hex">#FF9A56</div></div>
+    <div class="card"><div class="swatch" style="background:#4a4265"></div><div class="name">黑黑·夜紫</div><div class="hex">#4a4265</div></div>
+    <div class="card"><div class="swatch" style="background:#c87060"></div><div class="name">绘卷·朱砂</div><div class="hex">#c87060</div></div>
+  </div>
+
+  <!-- Tab -->
+  <div class="tabs">
+    <button class="active" onclick="showTab(0)">🏠 主页</button>
+    <button onclick="showTab(1)">🐱 奶油·聊天</button>
+    <button onclick="showTab(2)">🍊 橘橘·游戏</button>
+    <button onclick="showTab(3)">🐈⬛ 黑黑·守护</button>
+    <button onclick="showTab(4)">🎴 绘卷</button>
+  </div>
+
+  <!-- 主页原型 -->
+  <div class="stage show" id="st0">
+    <div class="stage-title">🏠 主页 index.html</div>
+    <div class="stage-desc">问卷匹配 → 驻店猫咪 → 绘卷入口 → 人气菜单。背景：主页.jpg + 4只动态小猫（p5）。</div>
+    <div class="phone">
+      <div class="hero">
+        <span class="float-cat" style="left:20px;top:30px;animation-delay:0s">🐱</span>
+        <span class="float-cat" style="left:60px;top:90px;animation-delay:.5s">🐈⬛</span>
+        <span class="float-cat" style="right:50px;top:40px;animation-delay:1s">🍊</span>
+        <span class="float-cat" style="right:20px;top:100px;animation-delay:1.5s">🤍</span>
+        <div class="t">🐱 Meow Cafe</div>
+        <div class="s">喝咖啡 · 撸猫猫 · 治愈你的每一天</div>
+        <div class="btn">🐟 撒小鱼干</div>
+      </div>
+      <div class="section">
+        <h3>🐱 驻店猫咪</h3>
+        <div class="cats-row">
+          <div class="mini-card"><div class="av">🐱</div><div class="nm" style="color:#e0789a">奶油</div><div class="ds">温柔健康顾问</div></div>
+          <div class="mini-card"><div class="av">🍊</div><div class="nm" style="color:#e08a40">橘橘</div><div class="ds">吃货健康官</div></div>
+          <div class="mini-card"><div class="av">🐈⬛</div><div class="nm" style="color:#7a60a8">黑黑</div><div class="ds">深夜守护者</div></div>
+          <div class="mini-card"><div class="av">🤍</div><div class="nm" style="color:#4aa0b8">小白</div><div class="ds">生成可爱桌宠</div></div>
+        </div>
+      </div>
+      <div class="section" style="padding-top:0">
+        <h3>🌸 喵の绘卷</h3>
+        <div class="menu-item"><span>🎴 猫猫と喫茶の物語</span><span class="pr">🖼️</span></div>
+        <h3 style="margin-top:10px">☕ 人气菜单</h3>
+        <div class="menu-item"><span>🐾 猫爪拿铁</span><span class="pr">¥32</span></div>
+        <div class="menu-item"><span>🥤 喵喵奶茶</span><span class="pr">¥28</span></div>
+        <div class="menu-item"><span>🐟 小鱼干套餐</span><span class="pr">¥58</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 奶油聊天原型 -->
+  <div class="stage" id="st1">
+    <div class="stage-title">🐱 奶油页 cream.html · 专注聊天</div>
+    <div class="stage-desc">左猫右窗：形象图居左（点击摸摸），聊天窗 400px 垂直居中。快问按钮 + AI流式。</div>
+    <div class="phone">
+      <div class="hero" style="background:linear-gradient(160deg,#fff5f2,#ffe8e8,#ffd8dc);height:120px">
+        <span class="t" style="font-size:26px">🐱</span>
+        <span class="s">奶油 · 温柔健康顾问</span>
+      </div>
+      <div class="quick-row">
+        <span class="quick">🐾 摸摸头</span><span class="quick">🥰 想你了</span><span class="quick">🩺 感冒</span><span class="quick">🤒 发烧</span>
+      </div>
+      <div class="chat-window">
+        <div class="chat-h">🐱 奶油 · 温柔陪伴中</div>
+        <div class="chat-b">
+          <div class="bubble u">主人感冒了怎么办</div>
+          <div class="bubble c">喵~ 感冒要多休息、多喝温水… 严重的话要及时就医哦 💗</div>
+        </div>
+        <div class="chat-i"><input placeholder="跟奶油说说话…喵~"><span class="send">发送</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 橘橘游戏原型 -->
+  <div class="stage" id="st2">
+    <div class="stage-title">🍊 橘橘页 orange.html · 吃罐头游戏</div>
+    <div class="stage-desc">30秒点击游戏 + 等级 + 排行榜，右下角聊天窗（吃货健康官）。</div>
+    <div class="phone">
+      <div class="game-zone">
+        <span class="game-cat">🍊</span>
+        <div class="game-score">得分：8</div>
+        <div class="game-timer">⏱ 剩余 12 秒 · 等级 Lv.2</div>
+        <div><span class="game-can">🥫</span><span class="game-can">🥫</span><span class="game-can">🥫</span><span class="game-can">🥫</span></div>
+      </div>
+      <div class="quick-row">
+        <span class="quick">🍽️ 干饭</span><span class="quick">😋 投喂</span><span class="quick">🩺 肠胃炎</span>
+      </div>
+      <div class="chat-window">
+        <div class="chat-h" style="background:#FF9A56">🍊 橘橘 · 吃货健康官</div>
+        <div class="chat-b">
+          <div class="bubble u">吃撑了怎么办</div>
+          <div class="bubble c">哎呀又吃多啦！先喝点温水… 🍚 少吃多餐哦</div>
+        </div>
+        <div class="chat-i"><input placeholder="跟橘橘说话…"><span class="send" style="background:#FF9A56">发送</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 黑黑夜深原型 -->
+  <div class="stage" id="st3">
+    <div class="stage-title">🐈⬛ 黑黑页 black.html · 深夜守护</div>
+    <div class="stage-desc">星空 + 雨声 BGM + 呼吸引导 + 安慰语，深紫夜色主题聊天窗。</div>
+    <div class="phone dark">
+      <div class="night-sky">
+        <span class="star" style="left:30px;top:20px">✦</span>
+        <span class="star" style="left:80px;top:50px;animation-delay:.6s">✦</span>
+        <span class="star" style="right:40px;top:30px;animation-delay:1.2s">✦</span>
+        <span class="star" style="right:90px;top:60px;animation-delay:.3s">✦</span>
+        <span class="night-cat">🐈⬛</span>
+        <div class="night-text">深夜了，别怕，有我在守护你</div>
+        <div class="breathe">🌬 深呼吸… 吸——呼——</div>
+      </div>
+      <div class="quick-row">
+        <span class="quick">🌙 睡不着</span><span class="quick">😔 有点emo</span><span class="quick">🩺 失眠</span>
+      </div>
+      <div class="chat-window">
+        <div class="chat-h">🐈⬛ 黑黑 · 深夜守护者</div>
+        <div class="chat-b">
+          <div class="bubble u">失眠了</div>
+          <div class="bubble c">喵~ 寂静的夜晚… 慢慢来，不必急，我陪着你 🌙</div>
+        </div>
+        <div class="chat-i"><input placeholder="跟黑黑说说话…"><span class="send" style="background:#7a6ef0">发送</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 绘卷原型 -->
+  <div class="stage" id="st4">
+    <div class="stage-title">🎴 绘卷页 gallery.html + 弹窗</div>
+    <div class="stage-desc">横向水墨画卷（3猫写真+俳句），下方入口按钮打开卷轴弹窗（明信片工坊/每日运势）。</div>
+    <div class="scroll-proto" style="margin-bottom:20px">
+      <div class="axis l"></div><div class="axis r"></div>
+      <div class="seal">絵</div>
+      <div class="pt">喵の绘卷</div>
+      <div class="ps">猫猫と喫茶の物語</div>
+      <div class="art-row">
+        <div class="art"><div class="img">🐱</div><div class="h">— 奶 油 —</div><div class="jp">ふわりとけ</div></div>
+        <div class="art"><div class="img">🍊</div><div class="h">— 橘 橘 —</div><div class="jp">くいしんぼう</div></div>
+        <div class="art"><div class="img">🐈⬛</div><div class="h">— 黑 黑 —</div><div class="jp">ゆめのそこ</div></div>
+        <div class="art"><div class="img">☕</div><div class="h">— Cafe —</div><div class="jp">ねこよんびき</div></div>
+      </div>
+      <div class="entry-row">
+        <div class="entry"><div class="ei">📮</div><div class="en">明信片工坊</div></div>
+        <div class="entry"><div class="ei">🎐</div><div class="en">每日运势</div></div>
+      </div>
+    </div>
+    <div class="scroll-proto" style="max-width:260px;margin:0 auto">
+      <div class="axis l"></div><div class="axis r"></div>
+      <div class="seal">🎐</div>
+      <div class="pt">每日猫猫运势</div>
+      <div class="ps">抽一支今日猫猫签</div>
+      <div style="text-align:center;padding:8px 0">
+        <div style="font-size:26px">🐈⬛</div>
+        <div style="font-size:15px;color:#c87060;font-weight:700">小吉</div>
+        <div style="font-size:10px;color:#b89890;margin-top:4px">今日关键词：静心专注</div>
+      </div>
+      <div style="text-align:center">
+        <span style="display:inline-block;background:#c87060;color:#fff;border-radius:18px;padding:6px 22px;font-size:12px">🎋 抽一签</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>📐 设计规范速览：</b>全站暖色基底（咖啡馆氛围）· 每只猫独立功能色（粉/橙/紫/青）· 幼圆楷体可爱字 · 卡片圆角 20px · 聊天窗 340px（移动端 280px）· 弹窗水墨卷轴风 · 全透明卡片背景 + 白细边框 · 猫图白底 25% 透明。<br>
+    <b>🖱 交互要点：</b>点击猫=爱心+呼噜声 ｜ 撒小鱼干=鱼落+猫聚 ｜ 聊天=AI流式打字机+离线降级 ｜ 运势=每日一签（localStorage）｜ 明信片=canvas实时预览+PNG下载。
+  </div>
+
+  <footer>
+    Meow Cafe UI/UX 原型 · 咪咪绘制 · 2026年8月19日<br>
+    对应 PRD V1.1 · 与线上实现一致（index/cream/orange/black/gallery）
+  </footer>
+</div>
+
+<script>
+function showTab(i) {
+  document.querySelectorAll('.tabs button').forEach((b, k) => b.classList.toggle('active', k === i));
+  document.querySelectorAll('.stage').forEach((s, k) => s.classList.toggle('show', k === i));
+}
+</script>
+</body>
+</html>

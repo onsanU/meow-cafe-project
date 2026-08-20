@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>黑黑 · 深夜守护</title>
+<script src="config.js"></script>
+<script src="stats.js"></script>
+<script src="sound.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body {
+    width:100%; height:100%; overflow:hidden;
+    background:#0d0b12; color:#9a8eb0;
+    font-family: "PingFang SC","Microsoft YaHei",sans-serif;
+    transition: background 0.6s;
+  }
+  #app {
+    width:100%; height:100%; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:20px;
+    padding:20px; position:relative;
+  }
+  #back-link {
+    position:fixed; top:16px; left:20px; z-index:20;
+    color:rgba(180,170,200,0.5); text-decoration:none; font-size:13px;
+  }
+  #back-link:hover { color:rgba(220,210,240,0.9); }
+
+  /* 守护状态 */
+  #guardian-status {
+    font-size:14px; letter-spacing:3px; opacity:0.7;
+    display:flex; align-items:center; gap:8px;
+  }
+  #guardian-status .moon { font-size:22px; animation:glow 3s ease infinite; }
+  @keyframes glow { 0%,100%{opacity:0.5;} 50%{opacity:1;} }
+
+  /* 🎵 酷狗风音乐面板（左侧） */
+  #music-panel {
+    position: fixed; left: 20px; top: 50%; transform: translateY(-50%);
+    width: 272px; z-index: 950;
+    background: linear-gradient(165deg, rgba(28,22,46,0.94), rgba(18,14,32,0.96));
+    border: 1px solid rgba(130,110,180,0.25);
+    border-radius: 18px; box-shadow: 0 12px 44px rgba(0,0,0,0.55);
+    padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 10px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    max-height: 76vh;
+  }
+  .mp-head {
+    font-size: 15px; font-weight: 700; color: #d8ccf0; letter-spacing: 1px;
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'YouYuan','幼圆','KaiTi','楷体',sans-serif;
+  }
+  .mp-badge {
+    font-size: 11px; color: #8a7ec0; background: rgba(120,100,180,0.18);
+    padding: 2px 8px; border-radius: 10px; letter-spacing: 2px;
+  }
+  #mp-playlists {
+    display: flex; gap: 6px; flex-wrap: wrap; max-height: 64px; overflow-y: auto;
+  }
+  .mp-pl {
+    padding: 5px 12px; border-radius: 14px; border: 1px solid rgba(130,110,180,0.3);
+    background: rgba(40,32,64,0.7); color: #9a8ec0; font-size: 12px;
+    cursor: pointer; transition: all 0.25s; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .mp-pl:hover { border-color: #7a6ef0; color: #d0c8e8; }
+  .mp-pl.active { background: rgba(110,90,180,0.45); border-color: #8a7ee8; color: #fff; }
+  .mp-pl-del {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 14px; height: 14px; border-radius: 50%; font-size: 10px; line-height: 1;
+    color: #8a7ec0; cursor: pointer; transition: all 0.2s;
+  }
+  .mp-pl-del:hover { background: rgba(220,70,70,0.5); color: #fff; }
+  .mp-add-pl {
+    align-self: flex-start; padding: 4px 12px; border-radius: 12px;
+    border: 1px dashed rgba(130,110,180,0.5); background: transparent;
+    color: #8a7ec0; font-size: 12px; cursor: pointer; transition: all 0.25s;
+  }
+  .mp-add-pl:hover { border-color: #7a6ef0; color: #d0c8e8; background: rgba(110,90,180,0.15); }
+  /* ✨ AI 音乐推荐 */
+  .mp-ai { border-top: 1px solid rgba(130,110,180,0.2); padding-top: 8px; }
+  .mp-ai-tip { font-size: 11px; color: #8a7ec0; margin-bottom: 6px; letter-spacing: 1px; }
+  .mp-ai-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mp-ai-btns button {
+    padding: 5px 10px; border-radius: 12px; border: 1px solid rgba(140,120,220,0.35);
+    background: rgba(60,48,100,0.6); color: #c8b8ec; font-size: 11px; cursor: pointer;
+    transition: all 0.25s;
+  }
+  .mp-ai-btns button:hover { border-color: #9a8ef0; color: #fff; background: rgba(110,90,180,0.5); transform: translateY(-1px); }
+  .mp-ai-btns button:active { transform: scale(0.95); }
+  #mp-song-list {
+    flex: 1; display: flex; flex-direction: column; gap: 6px;
+    max-height: 300px; overflow-y: auto; min-height: 60px;
+  }
+  #mp-song-list::-webkit-scrollbar, #mp-playlists::-webkit-scrollbar { width: 4px; }
+  #mp-song-list::-webkit-scrollbar-thumb, #mp-playlists::-webkit-scrollbar-thumb { background: rgba(130,110,180,0.4); border-radius: 4px; }
+  .ua-item {
+    display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+    background: rgba(55,45,85,0.5); border-radius: 10px; border: 1px solid rgba(130,110,180,0.15);
+    transition: background 0.25s;
+  }
+  .ua-item:hover { background: rgba(70,58,105,0.65); }
+  .ua-item.active { border-color: #8a7ee8; background: rgba(110,90,180,0.4); }
+  .ua-name { flex: 1; font-size: 12px; color: #d8d0e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ua-btn { background: none; border: none; cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 6px; color: #c8bcd8; }
+  .ua-btn:hover { background: rgba(255,255,255,0.14); }
+  .ua-del:hover { background: rgba(220,70,70,0.35); }
+  .ua-move:hover { background: rgba(130,110,200,0.35); }
+  .ua-move-menu { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 2px 10px 8px; }
+  .ua-move-tip { font-size: 11px; color: #8a7ec0; }
+  .ua-move-pl {
+    padding: 3px 10px; border-radius: 10px; border: 1px solid rgba(130,110,180,0.35);
+    background: rgba(50,40,80,0.8); color: #b8acd8; font-size: 11px; cursor: pointer; transition: all 0.2s;
+  }
+  .ua-move-pl:hover { border-color: #8a7ee8; color: #fff; background: rgba(110,90,180,0.45); }
+  #mp-empty { color: #6a5e88; font-size: 12px; text-align: center; padding: 18px 0; letter-spacing: 1px; }
+  .mp-foot { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid rgba(130,110,180,0.2); padding-top: 10px; }
+  .mp-sounds { display: flex; gap: 8px; }
+  .sound-btn {
+    padding: 7px 14px; border-radius: 16px; border: 1px solid rgba(130,110,180,0.3);
+    background: rgba(40,32,64,0.7); color: #9a8ec0; font-size: 13px;
+    cursor: pointer; transition: all 0.3s;
+  }
+  .sound-btn:hover { border-color: #5a4e70; color: #b8aed0; }
+  .sound-btn.active { background: rgba(110,90,180,0.45); border-color: #8a7ee8; color: #fff; }
+  .mp-import {
+    padding: 9px; border-radius: 12px; border: 1px solid rgba(130,110,180,0.35);
+    background: linear-gradient(135deg, rgba(110,90,180,0.55), rgba(90,70,150,0.5));
+    color: #f0ecff; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.25s;
+    letter-spacing: 1px;
+  }
+  .mp-import:hover { background: linear-gradient(135deg, rgba(130,110,210,0.65), rgba(105,85,175,0.6)); transform: translateY(-1px); }
+  .mp-vol { display: flex; align-items: center; gap: 8px; color: #8a7ec0; font-size: 12px; }
+  #volume-slider { flex: 1; accent-color: #8a7ee8; }
+
+  /* 呼吸引导区 */
+  #breath-area {
+    display:none; flex-direction:column; align-items:center; gap:20px;
+  }
+  #breath-circle {
+    width:160px; height:160px; border-radius:50%;
+    border:2px solid #3a3048; position:relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #breath-inner {
+    width:40px; height:40px; border-radius:50%;
+    background:rgba(180,160,220,0.3);
+    transition:all 0.1s linear;
+  }
+  #breath-text {
+    font-size:20px; letter-spacing:4px; color:#b8aed0;
+    min-height:28px; text-align:center;
+  }
+  #breath-phase {
+    font-size:13px; color:#6a5e80; letter-spacing:2px;
+  }
+
+  /* 输入区 */
+  #input-area {
+    display:flex; gap:8px; width:100%; max-width:400px;
+  }
+  #msg-input {
+    flex:1; padding:10px 16px; border-radius:22px;
+    border:1px solid #2a2535; background:rgba(20,15,30,0.6);
+    color:#b8aed0; font-size:14px; outline:none;
+  }
+  #msg-input:focus { border-color:#5a4e70; }
+  #msg-input::placeholder { color:#4a3e58; }
+  #send-btn {
+    padding:10px 18px; border-radius:22px; border:none;
+    background:rgba(60,45,80,0.6); color:#b8aed0;
+    font-size:13px; cursor:pointer; letter-spacing:2px;
+    transition:background 0.3s;
+  }
+  #send-btn:hover { background:rgba(80,60,100,0.7); }
+
+  /* 黑黑回复 */
+  #reply-area {
+    max-width:400px; width:100%; min-height:60px;
+    display:flex; flex-direction:column; gap:8px;
+    align-items:center;
+  }
+  .reply-msg {
+    font-size:14px; color:#7a6e90; letter-spacing:2px;
+    text-align:center; line-height:1.8;
+    animation:msgIn 0.6s ease, msgFade 8s ease 6s forwards;
+    padding:4px 0;
+  }
+  @keyframes msgIn { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+  @keyframes msgFade { from{opacity:1;} to{opacity:0;height:0;padding:0;margin:0;} }
+
+  /* 音量 */
+  #volume-slider {
+    width:120px; accent-color:#7a6e90;
+  }
+
+  @media (max-width:500px) {
+    .sound-btn { padding:8px 14px; font-size:12px; }
+    #breath-circle { width:120px; height:120px; }
+    #music-panel { left: 10px; width: 200px; padding: 10px; max-height: 60vh; }
+    .mp-pl { font-size: 11px; padding: 4px 8px; }
+    .ua-name { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<a id="back-link" href="index.html">← 回咖啡馆</a>
+
+<div id="app">
+  <!-- 守护状态 -->
+  <div id="guardian-status">
+    <span class="moon">🌙</span>
+    <span id="status-text">守护中</span>
+  </div>
+
+  <!-- 呼吸引导 -->
+  <div id="breath-area">
+    <div id="breath-circle"><div id="breath-inner"></div></div>
+    <div id="breath-phase"></div>
+    <div id="breath-text"></div>
+  </div>
+
+  <!-- 输入 -->
+  <div id="input-area" style="display:none"></div>
+
+  <!-- 自动安慰语 -->
+  <div id="reply-area"></div>
+</div>
+
+<!-- 🎵 酷狗风音乐面板（左侧） -->
+<div id="music-panel">
+  <div class="mp-head">🎵 我的音乐 <span class="mp-badge">♫</span></div>
+  <div id="mp-playlists">
+    <button class="mp-pl active" onclick="switchPlaylist('默认歌单')">🎧 默认歌单</button>
+  </div>
+  <button class="mp-add-pl" onclick="createPlaylist()">➕ 新建歌单</button>
+  <div id="mp-song-list"></div>
+  <div class="mp-ai">
+    <div class="mp-ai-tip">✨ AI 音乐推荐（网易云在线搜）</div>
+    <div class="mp-ai-btns">
+      <button onclick="aiRecommend('轻音乐')">🎹 轻音乐</button>
+      <button onclick="aiRecommend('助眠')">🌙 助眠</button>
+      <button onclick="aiRecommend('学习')">📚 学习</button>
+      <button onclick="aiRecommend('摇滚')">🎸 摇滚</button>
+      <button onclick="aiRecommend('古风')">🏮 古风</button>
+      <button onclick="aiRecommend('流行')">🎤 流行</button>
+    </div>
+  </div>
+  <div class="mp-foot">
+    <div class="mp-sounds">
+      <button class="sound-btn active" onclick="setSound('rain')" title="雨声">🌧️</button>
+      <button class="sound-btn" onclick="setSound('off')" title="静音">🔇</button>
+    </div>
+    <button class="mp-import" onclick="importAudio()">🎵 导入歌曲</button>
+    <div class="mp-vol">
+      <span>🔉</span>
+      <input type="range" id="volume-slider" min="0" max="100" value="30" oninput="setVolume(this.value)">
+    </div>
+  </div>
+  <input type="file" id="audio-file" accept="audio/*" multiple style="display:none" onchange="handleAudioFile(event)">
+</div>
+
+<script>
+// ═══ 白噪音引擎 ═══
+let audioCtx=null, noiseNode=null, noiseGain=null, currentSound='bgm';
+let bgmAudio = new Audio('black_loop.mp3');
+bgmAudio.loop = true;
+bgmAudio.volume = 0.3;
+
+function initAudio(){
+  if(audioCtx)return;
+  audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  noiseGain=audioCtx.createGain();
+  noiseGain.gain.value=0.3;
+  noiseGain.connect(audioCtx.destination);
+}
+
+function setVolume(v){
+  let vol = v/100;
+  if(noiseGain) noiseGain.gain.value = vol*0.6;
+  bgmAudio.volume = vol*0.6;
+  userAudios.forEach(u => { if(u.audio) u.audio.volume = vol*0.6; });
+}
+
+// ═══ 🎵 酷狗风音乐面板（歌单 + 多首导入 + 播放/暂停/删除）═══
+let userAudios = [];       // [{id, name, audio, url, pl}]
+let userAudioId = 0;       // 自增 id
+let activeAudioId = null;  // 当前播放的条目 id
+let currentPlaylist = '默认歌单';
+
+// 歌单持久化：名列表 + 歌曲名归属（刷新后重新导入同名歌曲自动归位）
+function loadPlaylists(){
+  try{
+    let names = JSON.parse(localStorage.getItem('black_playlists') || '["默认歌单"]');
+    if(!names.includes('默认歌单')) names.unshift('默认歌单');
+    return names;
+  }catch(e){ return ['默认歌单']; }
+}
+function savePlaylists(names){
+  try{ localStorage.setItem('black_playlists', JSON.stringify(names)); }catch(e){}
+}
+function loadSongMap(){
+  try{ return JSON.parse(localStorage.getItem('black_song_map') || '{}'); }catch(e){ return {}; }
+}
+function saveSongMap(m){
+  try{ localStorage.setItem('black_song_map', JSON.stringify(m)); }catch(e){}
+}
+let playlists = loadPlaylists();
+
+function importAudio(){
+  document.getElementById('audio-file').click();
+}
+function handleAudioFile(e){
+  let files = e.target.files ? [...e.target.files] : [];
+  if(!files.length) return;
+  let songMap = loadSongMap();
+  files.forEach(f => {
+    if(!f.type.startsWith('audio/')) return;
+    let id = ++userAudioId;
+    let url = URL.createObjectURL(f);
+    let audio = new Audio(url);
+    audio.loop = true;
+    audio.volume = (Number(document.getElementById('volume-slider').value)/100) * 0.6;
+    // 归属歌单：一律进「当前选中的歌单」（点哪个歌单导入就进哪个）
+    let name = f.name.replace(/\.[^.]+$/,'') || '音乐';
+    let pl = currentPlaylist;
+    // 若这首歌之前归属别的歌单，从旧归属移除（songMap 用外层变量，forEach 内共享）
+    for(let [pn, songs] of Object.entries(songMap)){
+      if(songs.includes(name) && pn !== pl){
+        songMap[pn] = songs.filter(s => s !== name);
+        if(!songMap[pn].length) delete songMap[pn];
+      }
+    }
+    if(!songMap[pl]) songMap[pl] = [];
+    if(!songMap[pl].includes(name)) songMap[pl].push(name);
+    userAudios.push({ id: id, name: name, audio: audio, url: url, pl: pl });
+  });
+  saveSongMap(songMap);
+  e.target.value='';  // 允许重复选择同一文件
+  renderPlaylists();
+  renderAudioList();
+  // 当前不在自定义模式 → 切过去；在但没在播 → 播刚导入的最后一首
+  if(currentSound !== 'user'){
+    setSound('user');
+  } else if(activeAudioId === null && userAudios.length){
+    let last = userAudios[userAudios.length-1];
+    playUserAudio(last.id);
+  }
+}
+function renderPlaylists(){
+  let box = document.getElementById('mp-playlists');
+  if(!box) return;
+  box.innerHTML = '';
+  playlists.forEach(pn => {
+    let btn = document.createElement('button');
+    btn.className = 'mp-pl' + (pn === currentPlaylist ? ' active' : '');
+    let cnt = userAudios.filter(u => u.pl === pn).length;
+    btn.innerHTML = '🎧 ' + escapeHtml(pn) + (cnt ? ' · ' + cnt : '') +
+      (pn !== '默认歌单'
+        ? '<span class="mp-pl-del" title="删除歌单" onclick="event.stopPropagation();delPlaylist(\'' + pn.replace(/'/g,"\\'") + '\')">✕</span>'
+        : '');
+    btn.onclick = () => switchPlaylist(pn);
+    box.appendChild(btn);
+  });
+}
+function switchPlaylist(name){
+  currentPlaylist = name;
+  renderPlaylists();
+  renderAudioList();
+}
+function delPlaylist(name){
+  if(name === '默认歌单') return;
+  let doomed = userAudios.filter(u => u.pl === name);
+  if(!confirm('删除歌单「' + name + '」？里面的 ' + doomed.length + ' 首歌也会一起删掉喵！')){
+    return;
+  }
+  // 停止播放并清理音频
+  doomed.forEach(u => {
+    if(u.audio) u.audio.pause();
+    if(u.url) URL.revokeObjectURL(u.url);
+    if(u.id === activeAudioId) activeAudioId = null;
+  });
+  userAudios = userAudios.filter(u => u.pl !== name);
+  // 歌单名移除 + 归属记忆清理
+  playlists = playlists.filter(pn => pn !== name);
+  savePlaylists(playlists);
+  let songMap = loadSongMap();
+  delete songMap[name];
+  saveSongMap(songMap);
+  // 删的是当前歌单 → 切回默认歌单
+  if(currentPlaylist === name){
+    currentPlaylist = '默认歌单';
+  }
+  // 有歌继续播，没歌回雨声
+  if(currentSound === 'user' && activeAudioId === null){
+    if(userAudios.length) playUserAudio(userAudios[0].id);
+    else setSound('rain');
+  }
+  renderPlaylists();
+  renderAudioList();
+}
+function createPlaylist(){
+  let name = prompt('给新歌单起个名字喵~', '');
+  if(!name || !name.trim()) return;
+  name = name.trim();
+  if(playlists.includes(name)){ alert('已有同名歌单喵！'); return; }
+  playlists.push(name);
+  savePlaylists(playlists);
+  switchPlaylist(name);
+}
+function renderAudioList(){
+  let box = document.getElementById('mp-song-list');
+  if(!box) return;
+  let songs = userAudios.filter(u => u.pl === currentPlaylist);
+  if(!songs.length){
+    box.innerHTML = '<div id="mp-empty">这个歌单还空空的喵~<br>点「🎵 导入歌曲」塞几首进来！</div>';
+    return;
+  }
+  box.innerHTML = '';
+  songs.forEach(u => {
+    let isPlaying = u.id === activeAudioId && u.audio && !u.audio.paused;
+    let item = document.createElement('div');
+    item.className = 'ua-item' + (u.id === activeAudioId ? ' active' : '');
+    let shown = u.name + (u.artist ? ' - ' + u.artist : '');
+    item.innerHTML = '<span class="ua-name" title="' + escapeHtml(shown) + '">' + escapeHtml(shown) + '</span>' +
+      '<button class="ua-btn" title="' + (isPlaying ? '暂停' : '播放') + '" onclick="toggleUserAudio(' + u.id + ')">' + (isPlaying ? '⏸' : '▶') + '</button>' +
+      '<button class="ua-btn ua-move" title="移动到其他歌单" onclick="toggleMoveMenu(' + u.id + ')">📁</button>' +
+      '<button class="ua-btn ua-del" title="删除" onclick="removeUserAudio(' + u.id + ')">🗑️</button>';
+    box.appendChild(item);
+    // 移动菜单（点 📁 展开：可移入的歌单列表）
+    let menu = document.createElement('div');
+    menu.className = 'ua-move-menu';
+    menu.id = 'move-menu-' + u.id;
+    menu.style.display = 'none';
+    let targets = playlists.filter(pn => pn !== u.pl);
+    menu.innerHTML = targets.length
+      ? '<span class="ua-move-tip">移动到：</span>' + targets.map(pn => '<button class="ua-move-pl" onclick="moveUserAudio(' + u.id + ',\'' + pn.replace(/'/g,"\\'") + '\')">' + escapeHtml(pn) + '</button>').join('')
+      : '<span class="ua-move-tip">没有其他歌单喵~</span>';
+    box.appendChild(menu);
+  });
+}
+function toggleMoveMenu(id){
+  let m = document.getElementById('move-menu-' + id);
+  if(m) m.style.display = (m.style.display === 'none') ? 'flex' : 'none';
+}
+function moveUserAudio(id, targetPl){
+  let u = userAudios.find(x => x.id === id);
+  if(!u || u.pl === targetPl) return;
+  u.pl = targetPl;
+  // 更新歌单归属记忆
+  let songMap = loadSongMap();
+  for(let [pn, songs] of Object.entries(songMap)){
+    if(songs.includes(u.name)){
+      songMap[pn] = songs.filter(s => s !== u.name);
+      if(!songMap[pn].length) delete songMap[pn];
+      break;
+    }
+  }
+  if(!songMap[targetPl]) songMap[targetPl] = [];
+  if(!songMap[targetPl].includes(u.name)) songMap[targetPl].push(u.name);
+  saveSongMap(songMap);
+  renderPlaylists();
+  renderAudioList();
+}
+function escapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function toggleUserAudio(id){
+  let u = userAudios.find(x => x.id === id);
+  if(!u) return;
+  if(activeAudioId === id && u.audio && !u.audio.paused){ u.audio.pause(); }
+  else { playUserAudio(id); }
+  renderAudioList();
+}
+function playUserAudio(id){
+  userAudios.forEach(x => { if(x.audio) x.audio.pause(); });
+  let u = userAudios.find(x => x.id === id);
+  if(!u) return;
+  activeAudioId = id;
+  if(u.netId){
+    // 🎧 网络歌（AI 推荐）：每次播放现取网易云播放地址（有时效）
+    let vol = (Number(document.getElementById('volume-slider').value)/100) * 0.6;
+    fetch(MUSIC_API + '/music/url?id=' + u.netId)
+      .then(r => r.json())
+      .then(d => {
+        if(!d.url){
+          if(confirm('这首《' + u.name + '》暂时拿不到播放地址（可能收费喵）~ 要删掉它吗？')){
+            removeUserAudio(u.id);
+          }
+          return;
+        }
+        if(!u.audio) u.audio = new Audio();
+        u.audio.src = d.url;
+        u.audio.loop = true;
+        u.audio.volume = vol;
+        u.audio.play().catch(()=>{});
+        renderAudioList();
+      })
+      .catch(() => {});
+  } else if(u.url){
+    if(!u.audio) u.audio = new Audio(u.url);
+    u.audio.loop = true;
+    u.audio.play().catch(()=>{});
+  }
+  renderAudioList();
+}
+function removeUserAudio(id){
+  let idx = userAudios.findIndex(x => x.id === id);
+  if(idx < 0) return;
+  let u = userAudios[idx];
+  if(u.audio) u.audio.pause();
+  if(u.url) URL.revokeObjectURL(u.url);
+  userAudios.splice(idx, 1);
+  // 从歌单记忆里移除歌名
+  let songMap = loadSongMap();
+  for(let [pn, songs] of Object.entries(songMap)){
+    if(songs.includes(u.name)){
+      songMap[pn] = songs.filter(s => s !== u.name);
+      if(!songMap[pn].length) delete songMap[pn];
+      break;
+    }
+  }
+  saveSongMap(songMap);
+  if(activeAudioId === id){
+    activeAudioId = null;
+    let samePl = userAudios.filter(x => x.pl === u.pl);
+    if(samePl.length) playUserAudio(samePl[0].id);
+    else if(userAudios.length) playUserAudio(userAudios[0].id);
+    else setSound('rain');  // 全部删完 → 回到雨声
+  }
+  renderPlaylists();
+  renderAudioList();
+}
+
+// ═══ ✨ AI 音乐推荐（网易云在线搜，自动建歌单塞歌）═══
+const MUSIC_API = (location.protocol === 'file:') ? 'http://localhost:8000' : location.origin;
+
+function aiRecommend(type){
+  fetch(MUSIC_API + '/music/search?kw=' + encodeURIComponent(type) + '&limit=6')
+    .then(r => r.json())
+    .then(d => {
+      if(!d.songs || !d.songs.length){
+        alert('没搜到「' + type + '」的歌喵~ 换个类型试试？');
+        return;
+      }
+      let plName = 'AI推荐·' + type;
+      if(!playlists.includes(plName)){ playlists.push(plName); savePlaylists(playlists); }
+      let songMap = loadSongMap();
+      if(!songMap[plName]) songMap[plName] = [];
+      d.songs.forEach(s => {
+        let id = ++userAudioId;
+        userAudios.push({ id: id, name: s.name, artist: s.artist, audio: null, url: null, pl: plName, netId: s.id });
+        if(!songMap[plName].includes(s.name)) songMap[plName].push(s.name);
+      });
+      saveSongMap(songMap);
+      switchPlaylist(plName);
+      let first = userAudios.find(u => u.pl === plName);
+      if(first) playUserAudio(first.id);
+    })
+    .catch(() => alert('推荐失败喵~ 检查医小喵后端是否在线！'));
+}
+
+function setSound(type){
+  currentSound=type;
+  document.querySelectorAll('.sound-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.sound-btn').forEach(b=>{
+    let t=b.textContent.trim();
+    if((type==='rain'&&t.includes('雨'))||(type==='off'&&t.includes('静'))||(type==='user'&&b.id==='user-sound-btn'))b.classList.add('active');
+  });
+  if(noiseNode){try{noiseNode.stop();}catch(e){}noiseNode=null;}
+  bgmAudio.pause();
+  userAudios.forEach(u => { if(u.audio) u.audio.pause(); });
+  if(type==='off')return;
+  if(type==='user'){
+    // 播当前激活的（没有就播第一首）
+    let target = userAudios.find(x => x.id === activeAudioId) || userAudios[0];
+    if(target){ activeAudioId = target.id; target.audio.play().catch(()=>{}); }
+    renderAudioList();
+    return;
+  }
+  renderAudioList();
+  // 雨声 = B站音频循环
+  bgmAudio.play().catch(()=>{});
+}
+
+// ═══ 呼吸引导 ═══
+let breathTimer=null, breathRunning=false;
+function startBreathing(){
+  if(breathRunning)return;
+  breathRunning=true;
+  document.getElementById('breath-area').style.display='flex';
+  let phases=[
+    {text:'吸气',dur:4,target:120},
+    {text:'屏住',dur:7,target:120},
+    {text:'呼气',dur:8,target:40},
+  ];
+  let idx=0;
+  function step(){
+    if(!breathRunning)return;
+    let p=phases[idx];
+    document.getElementById('breath-phase').textContent=p.text;
+    document.getElementById('breath-text').textContent=p.dur+'秒';
+    document.getElementById('breath-inner').style.width=p.target+'px';
+    document.getElementById('breath-inner').style.height=p.target+'px';
+    idx=(idx+1)%3;
+    breathTimer=setTimeout(step,p.dur*1000);
+  }
+  step();
+}
+function stopBreathing(){
+  breathRunning=false;
+  clearTimeout(breathTimer);
+  document.getElementById('breath-area').style.display='none';
+}
+
+// ═══ 自动安慰话语轮播 ═══
+const COMFORT_MSGS = [
+  "晚安，主人。今天也辛苦了。",
+  "夜深了，该休息了。黑黑在。",
+  "什么都不用想，闭上眼睛就好。",
+  "雨声是最好的摇篮曲。安心睡吧。",
+  "主人值得好好休息。明天又是新的一天。",
+  "黑黑守着，噩梦不会靠近的。",
+  "今天的烦恼，就让雨水带走。",
+  "辛苦了。放下所有负担，好好睡一觉。",
+  "黑夜很长，但你不是一个人。",
+  "安静下来，听听雨声……",
+  "主人的努力，黑黑都看在眼里。晚安。",
+  "不要偷偷熬夜哦。身体最重要。",
+  "愿你今晚做个好梦。黑黑保证。",
+  "世界安静下来了，该你休息了。",
+  "不管今天发生什么，都过去了。晚安。",
+  "累了就睡吧，不需要理由。",
+  "黑黑的尾巴轻轻盖在你身上……睡吧。",
+  "你是被守护着的。安心入眠。",
+  "星星都睡了，主人也睡吧。",
+  "明天太阳升起时，黑黑还在这里。",
+  "呼吸放慢，让身体沉入柔软的被窝。",
+  "谢谢你今天也好好生活了。晚安。",
+  "如果半夜醒了，雨声还在，黑黑也在。",
+  "什么都别想。这个夜晚只属于休息。",
+  "主人，晚安。做个温暖的好梦。",
+];
+
+let comfortIdx = 0;
+let lastComfortTime = 0;
+
+function addReply(text){
+  let area=document.getElementById('reply-area');
+  let div=document.createElement('div');
+  div.className='reply-msg';div.textContent=text;
+  area.appendChild(div);
+  // 动画结束后自动移除
+  setTimeout(()=>{if(div.parentNode)div.remove();}, 15000);
+  // 最多保留5条
+  while(area.children.length>5)area.removeChild(area.firstChild);
+}
+
+function autoComfort(){
+  let now = Date.now();
+  if(now - lastComfortTime > 6000 + Math.random()*4000){
+    addReply(COMFORT_MSGS[comfortIdx % COMFORT_MSGS.length]);
+    comfortIdx++;
+    lastComfortTime = now;
+  }
+  requestAnimationFrame(autoComfort);
+}
+
+// ═══ 初始化 ═══
+let h=new Date().getHours();
+currentSound='rain';
+if(h>=23||h<5){
+  document.getElementById('status-text').textContent='深夜守护中';
+} else {
+  document.getElementById('status-text').textContent='守护中';
+}
+// 浏览器自动播放限制——点任意位置开始
+document.addEventListener('click', function startAudio(){
+  if(currentSound==='rain') bgmAudio.play().catch(()=>{});
+  else if(currentSound==='user' && userAudios.length){
+    let target = userAudios.find(x => x.id === activeAudioId) || userAudios[0];
+    if(target && target.audio) target.audio.play().catch(()=>{});
+  }
+}, {once:false});
+autoComfort();
+// 🎵 初始化音乐面板（歌单 + 当前列表）
+renderPlaylists();
+renderAudioList();
+</script>
+
+<!-- 💬 黑黑聊天窗（AI接入：医小喵方案B · 优雅降级） -->
+<style>
+  #chat-panel {
+    position: fixed; bottom: 28px; right: 28px; z-index: 999;
+    width: 340px; max-height: 480px; background: rgba(30,26,44,0.95);
+    border-radius: 18px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    display: flex; flex-direction: column; overflow: hidden;
+    backdrop-filter: blur(8px); border: 1px solid #3a3450;
+  }
+  #chat-header {
+    background: linear-gradient(135deg, #1C141E, #3d2b5a);
+    padding: 10px 14px; font-size: 14px; font-weight: 600;
+    color: #e8e0ff; display: flex; align-items: center; gap: 8px;
+  }
+  #chat-msgs {
+    flex: 1; overflow-y: auto; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 8px;
+    max-height: 340px; min-height: 160px;
+  }
+  #chat-msgs::-webkit-scrollbar { width: 4px; }
+  #chat-msgs::-webkit-scrollbar-thumb { background: #4a4265; border-radius: 2px; }
+  .chat-bubble {
+    max-width: 85%; padding: 8px 12px; border-radius: 14px;
+    font-size: 13px; line-height: 1.5; word-break: break-word;
+    animation: bubbleIn 0.3s ease;
+  }
+  @keyframes bubbleIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  .chat-bubble.cat {
+    align-self: flex-start; background: #2d2740; color: #d8d0f0;
+    border-bottom-left-radius: 4px;
+  }
+  .chat-bubble.cat::before { content:'🐈‍⬛ '; font-size:12px; }
+  .chat-bubble.user {
+    align-self: flex-end; background: #1e3a5f; color: #cfe0ff;
+    border-bottom-right-radius: 4px;
+  }
+  #chat-input-row {
+    display: flex; border-top: 1px solid #3a3450; padding: 8px 10px; gap: 6px;
+  }
+  #chat-input {
+    flex:1; border: 1px solid #4a4265; border-radius: 16px;
+    padding: 6px 12px; font-size: 13px; outline: none;
+    background: #241f36; color: #e8e0ff;
+  }
+  #chat-input:focus { border-color: #7a6ef0; }
+  #chat-send {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: #6a5acd; color: #fff; border: none;
+    font-size: 16px; cursor: pointer; transition: transform 0.15s;
+  }
+  #chat-send:active { transform: scale(0.9); }
+  /* ── 快问推荐区 ── */
+  #cat-quick {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px 2px;
+    max-height: 84px; overflow-y: auto; scrollbar-width: thin;
+  }
+  #cat-quick::-webkit-scrollbar { display: none; }
+  .cat-quick-btn {
+    flex: 0 0 auto; border: 1px solid #4a4265; background: #2d2740;
+    color: #c8b8e8; border-radius: 14px; padding: 4px 10px;
+    font-size: 11.5px; cursor: pointer; white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .cat-quick-btn:hover { border-color: #7a6ef0; background: #3d2b5a; transform: translateY(-1px); }
+  .cat-quick-btn.hp { border-color: #2a4a6a; background: #1e3a5f; color: #a8c8e8; }
+  .cat-quick-btn.hp:hover { border-color: #4a8ab0; background: #2a5070; }
+  @media (max-width:500px) { #chat-panel { width: 260px; max-height: 420px; } }
+</style>
+
+<div id="chat-panel">
+  <div id="chat-header">🐈‍⬛ 黑黑 · 深夜守护者</div>
+  <div id="cat-quick"></div>
+  <div id="chat-msgs">
+    <div class="chat-bubble cat">夜深了主人……黑黑在这里陪着你喵~</div>
+  </div>
+  <div id="chat-input-row">
+    <input id="chat-input" placeholder="和黑黑说说话……" onkeydown="if(event.key==='Enter')sendMsg()">
+    <button id="chat-send" onclick="sendMsg()">➤</button>
+  </div>
+</div>
+
+<script>
+// ═══ 💬 黑黑聊天窗 + 真AI接入（医小喵方案B）═══
+const CAT_ID = 'black';
+const AI_API = (location.protocol === 'file:') ? 'http://localhost:8000' : location.origin;
+let aiOnline = null;
+
+// ═══ 💡 快问推荐（方案C：固定互动 + 动态健康主题）═══
+const QUICK_FIXED = [
+  { t: '🌙 睡不着', q: '黑黑，我睡不着，陪我说说话' },
+  { t: '😔 有点emo', q: '黑黑，我今天心情不太好' },
+  { t: '🛡️ 守护我', q: '黑黑，今晚也请守护我' },
+];
+
+function initCatQuick() {
+  let box = document.getElementById('cat-quick');
+  if (!box) return;
+  QUICK_FIXED.forEach(b => {
+    let btn = document.createElement('button');
+    btn.className = 'cat-quick-btn';
+    btn.textContent = b.t;
+    btn.onclick = () => { let inp = document.getElementById('chat-input'); inp.value = b.q; sendMsg(); };
+    box.appendChild(btn);
+  });
+  fetch(AI_API + '/cat/topics').then(r => r.json()).then(data => {
+    let me = (data.cats || []).find(c => c.id === CAT_ID);
+    if (!me || !me.skills) return;
+    me.skills.forEach(s => {
+      let btn = document.createElement('button');
+      btn.className = 'cat-quick-btn hp';
+      btn.textContent = '🩺 ' + s;
+      btn.onclick = () => { let inp = document.getElementById('chat-input'); inp.value = s + '有什么要注意的？'; sendMsg(); };
+      box.appendChild(btn);
+    });
+  }).catch(() => {});
+}
+initCatQuick();
+
+function addCatMsg(text) {
+  let msgs = document.getElementById('chat-msgs');
+  let div = document.createElement('div');
+  div.className = 'chat-bubble cat';
+  div.textContent = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  while (msgs.children.length > 30) msgs.removeChild(msgs.firstChild);
+  return div;
+}
+function addUserMsg(text) {
+  let msgs = document.getElementById('chat-msgs');
+  let div = document.createElement('div');
+  div.className = 'chat-bubble user';
+  div.textContent = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  while (msgs.children.length > 30) msgs.removeChild(msgs.firstChild);
+}
+
+function checkAI(cb) {
+  if (aiOnline !== null) { cb(aiOnline); return; }
+  let ctrl = new AbortController();
+  let timer = setTimeout(() => ctrl.abort(), 1200);
+  fetch(AI_API + '/health', { signal: ctrl.signal })
+    .then(r => { clearTimeout(timer); aiOnline = r.ok; cb(aiOnline); })
+    .catch(() => { clearTimeout(timer); aiOnline = false; cb(false); });
+}
+
+function askCatStream(text) {
+  let bubble = addCatMsg('');
+  let typing = true, dots = 0;
+  bubble.textContent = '黑黑思考中';
+  let timer = setInterval(() => {
+    if (typing) { dots = (dots % 3) + 1; bubble.textContent = '黑黑思考中' + '…'.repeat(dots); }
+  }, 400);
+
+  fetch(AI_API + '/cat/chat/stream?cat_id=' + CAT_ID, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question: text, user: '猫咖主人', history: [] })
+  }).then(res => {
+    if (!res.ok || !res.body) throw new Error('bad');
+    clearInterval(timer); typing = false;
+    bubble.textContent = '';
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    function pump() {
+      return reader.read().then(({ done, value }) => {
+        if (done) return;
+        buf += decoder.decode(value, { stream: true });
+        let lines = buf.split('\n');
+        buf = lines.pop();
+        for (let line of lines) {
+          if (!line.trim()) continue;
+          try {
+            let obj = JSON.parse(line);
+            if (obj.delta) { bubble.textContent += obj.delta; scrollChat(); }
+          } catch (e) {}
+        }
+        return pump();
+      });
+    }
+    return pump();
+  }).catch(() => {
+    clearInterval(timer);
+    bubble.textContent = '喵……黑黑还没睡醒，主人再说一次？';
+  });
+}
+
+function scrollChat() {
+  let msgs = document.getElementById('chat-msgs');
+  if (msgs) msgs.scrollTop = msgs.scrollHeight;
+}
+
+function sendMsg() {
+  let input = document.getElementById('chat-input');
+  let text = input.value.trim();
+  if (!text) return;
+  addUserMsg(text);
+  input.value = '';
+  checkAI(online => {
+    if (online) { askCatStream(text); }
+    else { setTimeout(() => addCatMsg('主人稍等喵，黑黑去把星夜的AI叫醒~'), 400); }
+  });
+}
+</script>
+</body>
+</html>
